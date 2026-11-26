@@ -113,6 +113,8 @@ def seed_database(*, reset: bool = False) -> None:
                 status_source="workflow_adapter",
                 status_actor="seed.py",
                 status_reason="initial seed state",
+                status_confirmed_at=None,
+                status_stale_after=None,
             )
             for number in asset_numbers
         ]

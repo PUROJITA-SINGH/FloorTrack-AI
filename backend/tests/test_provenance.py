@@ -192,3 +192,27 @@ def test_direct_sql_update_rejects_untrusted_status_sources(
         )
         session.commit()
     session.rollback()
+
+
+def test_unconfirmed_status_unknown_asset_has_null_confirmed_at(
+    status_test_context: tuple[Session, Floor, AssetType],
+) -> None:
+    session, floor, asset_type = status_test_context
+    asset = Asset(
+        code="UNCONFIRMED-NULL-TS",
+        asset_type_id=asset_type.id,
+        floor_id=floor.id,
+        operational_status="status_unknown",
+        status_source="workflow_adapter",
+        status_actor="seed.py",
+        status_reason="initial seed state",
+        status_confirmed_at=None,
+        status_stale_after=None,
+    )
+    session.add(asset)
+    session.commit()
+    session.refresh(asset)
+    assert asset.operational_status == "status_unknown"
+    assert asset.status_confirmed_at is None
+    assert asset.status_stale_after is None
+

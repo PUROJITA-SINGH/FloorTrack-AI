@@ -4,6 +4,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     Date,
     DateTime as SQLDateTime,
@@ -78,7 +79,7 @@ class Asset(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
-    code: Mapped[str] = mapped_column(Text, nullable=False)
+    code: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     serial_number: Mapped[str | None] = mapped_column(Text)
     qr_code: Mapped[str | None] = mapped_column(Text)
     asset_type_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("asset_types.id"), nullable=False)
@@ -88,10 +89,7 @@ class Asset(Base):
     status_source: Mapped[str | None] = mapped_column(Text)
     status_actor: Mapped[str | None] = mapped_column(Text)
     status_reason: Mapped[str | None] = mapped_column(Text)
-    status_confirmed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True),
-        server_default=text("now()"),
-    )
+    status_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status_stale_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status_adapter_name: Mapped[str | None] = mapped_column(Text)
     last_fusion_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -105,7 +103,7 @@ class Tag(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
     asset_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("assets.id"), nullable=False)
     tag_type: Mapped[str] = mapped_column(Text, nullable=False)
-    tag_value: Mapped[str] = mapped_column(Text, nullable=False)
+    tag_value: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 
@@ -287,10 +285,6 @@ class Alert(Base):
                 "alert_type = 'par_deficit' "
                 "AND status IN ('open', 'acknowledged', 'dismissed')"
             ),
-            sqlite_where=text(
-                "alert_type = 'par_deficit' "
-                "AND status IN ('open', 'acknowledged', 'dismissed')"
-            ),
         ),
     )
 
@@ -413,3 +407,31 @@ class SystemConfig(Base):
     key: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     value: Mapped[str] = mapped_column(Text, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class AlertAction(Base):
+    __tablename__ = "alert_actions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    alert_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("alerts.id"), nullable=False)
+    action: Mapped[str] = mapped_column(Text, nullable=False)
+    actor: Mapped[str] = mapped_column(Text, nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class ForecastSnapshot(Base):
+    __tablename__ = "forecast_snapshots"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    zone_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("zones.id"))
+    asset_type_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("asset_types.id"), nullable=False)
+    horizon_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    demand: Mapped[int] = mapped_column(Integer, nullable=False)
+    usable_inventory: Mapped[int] = mapped_column(Integer, nullable=False)
+    shortfall_units: Mapped[int] = mapped_column(Integer, nullable=False)
+    shortage_indicator: Mapped[float] = mapped_column(Double, nullable=False)
+    band: Mapped[str] = mapped_column(Text, nullable=False)
+    assumptions: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    calibrated: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
