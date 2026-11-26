@@ -10,13 +10,29 @@ type Alert = {
   status?: string
 }
 
+type ConfidenceTerm =
+  | 'ble_quality'
+  | 'camera_confidence'
+  | 'identity_confidence'
+  | 'temporal_alignment'
+  | 'zone_consistency'
+  | 'freshness'
+  | 'conflict_penalty'
+  | 'stale_penalty'
+  | 'gateway_count_score'
+  | 'rssi_spread_score'
+  | 'freshness_score'
+  | 'capability_score'
+
+export type ConfidenceBreakdown = Partial<Record<ConfidenceTerm, number>>
+
 type FusionDetail = {
   camera_zone?: string | null
   ble_zone?: string | null
   gateway_count?: number | null
   ble_quality?: number | null
   reason?: string | null
-  confidence_breakdown?: Record<string, number> | null
+  confidence_breakdown?: ConfidenceBreakdown | null
   evidence_links?: EvidenceLink[] | null
   rssi_spread?: number | null
   calibration?: { note?: string; tx_power?: number; path_loss_exponent?: number } | null
@@ -51,7 +67,8 @@ type AssetDetail = {
   last_fusion_at?: string | null
   location_updated_at?: string | null
   updated_at?: string | null
-  confidence_breakdown?: Record<string, number> | null
+  confidence?: number | null
+  confidence_breakdown?: ConfidenceBreakdown | null
   camera_zone?: string | null
   camera_zone_name?: string | null
   ble_zone?: string | null
@@ -85,14 +102,19 @@ const bandColor: Record<string, string> = {
 const breakdownLabels: Record<string, string> = {
   camera_confidence: 'Camera confidence',
   ble_quality: 'BLE quality',
-  zone_agreement: 'Zone agreement',
+  identity_confidence: 'Identity confidence',
+  temporal_alignment: 'Temporal alignment',
+  zone_consistency: 'Zone consistency',
   freshness: 'Freshness',
-  coverage: 'Coverage',
   conflict_penalty: 'Conflict penalty',
   stale_penalty: 'Stale penalty',
+  gateway_count_score: 'Gateway count score',
+  rssi_spread_score: 'RSSI spread score',
+  freshness_score: 'BLE freshness score',
+  capability_score: 'Capability score',
 }
 
-const breakdownKeys = Object.keys(breakdownLabels)
+const breakdownKeys = Object.keys(breakdownLabels) as ConfidenceTerm[]
 
 function relativeTime(value: string | null | undefined, now: number): string {
   if (!value) return 'Unknown'
@@ -485,15 +507,6 @@ function AssetDetailDrawer({ asset, onClose }: AssetDetailDrawerProps) {
             Confidence
           </h2>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <span
-              style={{
-                ...chipStyle,
-                color,
-                background: `color-mix(in srgb, ${color} 10%, transparent)`,
-              }}
-            >
-              {band.toUpperCase()}
-            </span>
             {isConflict && (
               <span
                 style={{
@@ -505,6 +518,24 @@ function AssetDetailDrawer({ asset, onClose }: AssetDetailDrawerProps) {
                 Sensor disagreement
               </span>
             )}
+            <span
+              style={{
+                ...chipStyle,
+                color,
+                background: `color-mix(in srgb, ${color} 10%, transparent)`,
+              }}
+            >
+              {band.toUpperCase()}
+            </span>
+          </div>
+          <div
+            aria-label="Uncalibrated confidence score"
+            style={{ marginTop: 8, color: 'var(--text-2)', fontSize: 13 }}
+          >
+            Uncalibrated evidence score:{' '}
+            {typeof currentAsset.confidence === 'number'
+              ? currentAsset.confidence.toFixed(2)
+              : '—'}
           </div>
 
           <button

@@ -382,6 +382,9 @@ def _asset_summary(
             if fusion_decision is not None
             else None
         ),
+        "confidence": (
+            fusion_decision.confidence if fusion_decision is not None else None
+        ),
         "decision_status": (
             current_state.decision_status
             if current_state is not None

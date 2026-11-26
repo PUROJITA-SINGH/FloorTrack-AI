@@ -6,6 +6,7 @@ type ForecastBand = 'low' | 'moderate' | 'high' | 'critical'
 type ForecastResult = {
   demand: number
   projected_usable: number
+  shortfall_units: number
   shortage_indicator: number
   calibrated: false
   band: ForecastBand
@@ -77,7 +78,7 @@ function ForecastPage() {
               fontVariantNumeric: 'tabular-nums',
             }}
           >
-            {(forecast.shortage_indicator * 100).toFixed(0)}%
+            {forecast.shortage_indicator.toFixed(2)}
           </div>
           <div
             style={{
@@ -106,6 +107,8 @@ function ForecastPage() {
             <dd style={valueStyle}>{forecast.demand}</dd>
             <dt style={{ color: 'var(--text-2)' }}>Projected usable</dt>
             <dd style={valueStyle}>{forecast.projected_usable}</dd>
+            <dt style={{ color: 'var(--text-2)' }}>Shortfall units</dt>
+            <dd style={valueStyle}>{forecast.shortfall_units}</dd>
             <dt style={{ color: 'var(--text-2)' }}>Calibrated</dt>
             <dd style={valueStyle}>false</dd>
           </dl>

@@ -1,7 +1,9 @@
 import axios from 'axios'
 import { useEffect, useRef, useState } from 'react'
 import AssetSearch, { type SearchAsset } from '../components/AssetSearch'
-import AssetDetailDrawer from '../components/AssetDetailDrawer'
+import AssetDetailDrawer, {
+  type ConfidenceBreakdown,
+} from '../components/AssetDetailDrawer'
 import FloorMap, { type FloorMapAsset, type FloorMapZone } from '../components/FloorMap'
 
 type MapAsset = FloorMapAsset & {
@@ -11,11 +13,12 @@ type MapAsset = FloorMapAsset & {
   status_source: string | null
   status_confirmed_at: string | null
   last_fusion_at: string | null
+  confidence?: number | null
   zone?: string | null
   zone_id?: string | null
   freshness?: number | null
   updated_at?: string | null
-  confidence_breakdown?: Record<string, number> | null
+  confidence_breakdown?: ConfidenceBreakdown | null
   camera_zone?: string | null
   camera_zone_name?: string | null
   ble_zone?: string | null
@@ -30,7 +33,7 @@ type MapAsset = FloorMapAsset & {
     gateway_count?: number | null
     ble_quality?: number | null
     reason?: string | null
-    confidence_breakdown?: Record<string, number> | null
+    confidence_breakdown?: ConfidenceBreakdown | null
   }
 }
 
