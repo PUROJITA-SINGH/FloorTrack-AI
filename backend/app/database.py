@@ -22,6 +22,7 @@ def initialize_database() -> None:
     from alembic.config import Config
     from pathlib import Path
 
-    backend_dir = Path(__file__).resolve().parents[2]
+    backend_dir = Path(__file__).resolve().parents[1]
     config = Config(str(backend_dir / "alembic.ini"))
+    config.set_main_option("script_location", str(backend_dir / "alembic"))
     command.upgrade(config, "head")

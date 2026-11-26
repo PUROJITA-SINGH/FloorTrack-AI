@@ -26,10 +26,10 @@
 
 ## Known gaps
 
-- Repository implementation is not yet present.
-- No measured validation results exist.
-- PostgreSQL DDL and provenance trigger require live verification.
+- Software-only prototype: all camera, BLE, and webhook integrations are simulated.
+- Confidence scores and shortage indicators are uncalibrated (`calibrated=false`).
+- PostgreSQL DDL and provenance trigger are verified against `floortrack_test` and `floortrack_proof`.
 - Research source verification is incomplete.
 - DOCX copies in the parent folder may be stale.
 - Parent `Documentation.md` has encoding corruption.
-- Security, authentication, rate limiting, webhook verification, backups, observability and deployment recovery require an explicit prototype policy.
+- Prototype shared-token auth, rate limiting, backups, observability, and deployment recovery are scoped to local demonstration use.
