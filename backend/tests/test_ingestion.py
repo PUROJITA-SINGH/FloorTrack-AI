@@ -14,6 +14,7 @@ from app.main import app
 from app.models import (
     Asset,
     AssetCurrentState,
+    AssetStatusHistory,
     AssetType,
     BleEvent,
     Camera,
@@ -325,7 +326,7 @@ def test_camera_and_ble_fusion_is_visible_in_asset_detail(
 
     assert detail["current_zone_id"] == str(zone.id)
     assert detail["zone"] == zone.name
-    assert detail["confidence_band"] == "low"
+    assert detail["confidence_band"] == "medium"
     assert detail["decision_status"] == "confirmed"
     assert detail["last_fusion_at"] is not None
     assert detail["fusion_detail"]["camera_zone"] == zone.name
@@ -396,6 +397,10 @@ def test_conflicting_camera_and_ble_expose_disagreement_reason(
         ),
     )
     assert ble_response.status_code == 201
+    ble_fusion = ble_response.json()["fusion_results"][0]
+    assert ble_fusion["decision_status"] == "confirmed"
+    assert ble_fusion["camera_zone_id"] is None
+    assert ble_fusion["ble_zone_id"] == str(ble_zone.id)
 
     camera_response = client.post(
         "/api/v1/events/camera?trigger_fusion=true",
@@ -428,6 +433,13 @@ def test_conflicting_camera_and_ble_expose_disagreement_reason(
     assert detail["fusion_detail"]["camera_zone"] == "Ward A"
     assert detail["fusion_detail"]["ble_zone"] == "Ward B"
     assert detail["fusion_detail"]["reason"] == detail["disagreement_reason"]
+    assert detail["current_zone_id"] == str(ble_zone.id)
+    state = session.scalar(
+        select(AssetCurrentState).where(AssetCurrentState.asset_id == asset.id)
+    )
+    assert state is not None
+    assert state.zone_id == ble_zone.id
+    assert state.decision_status == "sensor_disagreement"
 
 
 def test_ble_only_ingestion_returns_camera_coverage_without_state_changes(
@@ -455,8 +467,8 @@ def test_ble_only_ingestion_returns_camera_coverage_without_state_changes(
         confidence_band="medium",
         decision_status="confirmed",
     )
-    asset.current_zone_id = zone.id
     session.add(state)
+    asset.current_zone_id = zone.id
     session.flush()
     original_updated_at = state.updated_at
 
@@ -490,6 +502,10 @@ def test_ble_only_ingestion_returns_camera_coverage_without_state_changes(
     assert state.updated_at == original_updated_at
     assert asset.operational_status == original_status
     assert asset.last_fusion_at is None
+    assert asset.current_zone_id == zone.id
+    assert session.scalar(select(func.count()).select_from(LocationEstimate)) == 0
+    assert session.scalar(select(func.count()).select_from(FusionDecision)) == 0
+    assert session.scalar(select(func.count()).select_from(AssetStatusHistory)) == 0
     assert detail["current_zone_id"] == str(zone.id)
     assert detail["confidence_band"] == "medium"
     assert detail["operational_status"] == original_status
@@ -548,14 +564,16 @@ def test_camera_last_seen_does_not_move_backwards(
     assert camera.last_seen_at == newer
 
 
-def test_ble_single_gateway(ingestion_context: IngestionContext) -> None:
+def test_ble_single_gateway_http_fusion_does_not_change_location_state(
+    ingestion_context: IngestionContext,
+) -> None:
     client = ingestion_context["client"]
     session = ingestion_context["session"]
     asset = ingestion_context["asset"]
     readings = [{"gateway_id": str(ingestion_context["gateway"].id), "rssi": -48}]
 
     response = client.post(
-        "/api/v1/events/ble",
+        "/api/v1/events/ble?trigger_fusion=true",
         json=ble_payload(ingestion_context, "ingestion-ble-single", readings),
     )
 
@@ -565,11 +583,66 @@ def test_ble_single_gateway(ingestion_context: IngestionContext) -> None:
     )
     assert event is not None
     assert event.readings == readings
+    fusion_result = response.json()["fusion_results"][0]
+    assert fusion_result["status"] == "camera_silent"
+    assert fusion_result["state_changed"] is False
+    assert asset.operational_status == "status_unknown"
+    assert asset.current_zone_id is None
+    assert asset.last_fusion_at is None
+    assert session.scalar(
+        select(func.count()).select_from(AssetCurrentState).where(
+            AssetCurrentState.asset_id == asset.id
+        )
+    ) == 0
     assert session.scalar(
         select(func.count()).select_from(LocationEstimate).where(
             LocationEstimate.asset_id == asset.id
         )
     ) == 0
+
+
+def test_ble_only_ingestion_creates_confirmed_location_decision(
+    ingestion_context: IngestionContext,
+) -> None:
+    client = ingestion_context["client"]
+    session = ingestion_context["session"]
+    asset = ingestion_context["asset"]
+    gateways = ingestion_context["gateways"]
+    zone = Zone(
+        floor_id=asset.floor_id,
+        name="BLE-only zone",
+        zone_type="ward",
+        polygon_json=[[0, 0], [40, 0], [40, 40], [0, 40]],
+    )
+    session.add(zone)
+    session.flush()
+    readings = [
+        {"gateway_id": str(gateways[0].id), "rssi": -48},
+        {"gateway_id": str(gateways[1].id), "rssi": -58},
+    ]
+
+    response = client.post(
+        "/api/v1/events/ble?trigger_fusion=true",
+        json=ble_payload(ingestion_context, "ble-only-confirmed", readings),
+    )
+
+    assert response.status_code == 201
+    result = response.json()["fusion_results"][0]
+    assert result["decision_status"] == "confirmed"
+    assert result["camera_zone_id"] is None
+    assert result["ble_zone_id"] == str(zone.id)
+    state = session.scalar(
+        select(AssetCurrentState).where(AssetCurrentState.asset_id == asset.id)
+    )
+    decision = session.scalar(
+        select(FusionDecision).where(FusionDecision.asset_id == asset.id)
+    )
+    location = session.scalar(
+        select(LocationEstimate).where(LocationEstimate.asset_id == asset.id)
+    )
+    assert state is not None and state.zone_id == zone.id
+    assert decision is not None and decision.camera_zone_id is None
+    assert location is not None and location.zone_id == zone.id
 
 
 def test_ble_malformed_reading_is_rejected_before_persistence(
@@ -661,13 +734,73 @@ def test_ble_empty_readings_are_rejected_as_silence(
     client = ingestion_context["client"]
     session = ingestion_context["session"]
     response = client.post(
-        "/api/v1/events/ble",
+        "/api/v1/events/ble?trigger_fusion=true",
         json=ble_payload(ingestion_context, "ingestion-ble-empty", []),
     )
 
     assert response.status_code == 422
+    asset = ingestion_context["asset"]
+    session.refresh(asset)
+    assert asset.operational_status == "status_unknown"
+    assert asset.current_zone_id is None
+    assert asset.last_fusion_at is None
     assert session.scalar(
         select(BleEvent).where(BleEvent.event_id == "ingestion-ble-empty")
+    ) is None
+    assert session.scalar(
+        select(func.count()).select_from(AssetCurrentState).where(
+            AssetCurrentState.asset_id == asset.id
+        )
+    ) == 0
+    assert session.scalar(
+        select(func.count()).select_from(LocationEstimate).where(
+            LocationEstimate.asset_id == asset.id
+        )
+    ) == 0
+
+
+@pytest.mark.parametrize("event_type", ["camera", "ble"])
+def test_ingestion_endpoints_reject_availability_writes(
+    ingestion_context: IngestionContext,
+    event_type: str,
+) -> None:
+    client = ingestion_context["client"]
+    session = ingestion_context["session"]
+    asset = ingestion_context["asset"]
+    event_id = f"availability-write-{event_type}"
+    if event_type == "camera":
+        path = "/api/v1/events/camera"
+        payload = camera_payload(ingestion_context, event_id)
+        event_model = CameraEvent
+    else:
+        path = "/api/v1/events/ble"
+        payload = ble_payload(
+            ingestion_context,
+            event_id,
+            [{"gateway_id": str(ingestion_context["gateway"].id), "rssi": -48}],
+        )
+        event_model = BleEvent
+    payload.update(
+        {
+            "operational_status": "available",
+            "status_source": "sensor",
+            "status_actor": "test sensor",
+            "status_reason": "sensor-reported availability",
+        }
+    )
+
+    response = client.post(path, json=payload)
+
+    assert response.status_code == 422
+    session.refresh(asset)
+    assert asset.operational_status == "status_unknown"
+    assert session.scalar(
+        select(func.count()).select_from(AssetStatusHistory).where(
+            AssetStatusHistory.asset_id == asset.id
+        )
+    ) == 0
+    assert session.scalar(
+        select(event_model).where(event_model.event_id == event_id)
     ) is None
 
 

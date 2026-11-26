@@ -62,7 +62,7 @@ def test_weighted_centroid_returns_insufficient_for_one_reading() -> None:
         [{"gateway_id": "gw-1", "rssi": -59}],
         {"gw-1": {"x": 1, "y": 2}},
     )
-    assert result["ble_quality"] == 0.0
+    assert result["ble_quality"] == pytest.approx(0.55)
     assert result["x"] is None
     assert result["y"] is None
     assert result["zone_id"] is None
@@ -81,7 +81,7 @@ def test_weighted_centroid_returns_insufficient_for_duplicate_gateway_readings()
         {"gw-1": {"x": 1, "y": 2}},
     )
 
-    assert result["ble_quality"] == 0.0
+    assert result["ble_quality"] == pytest.approx(0.7)
     assert result["x"] is None
     assert result["y"] is None
     assert result["zone_id"] is None
@@ -89,16 +89,21 @@ def test_weighted_centroid_returns_insufficient_for_duplicate_gateway_readings()
     assert result["rssi_spread"] == 5
 
 
-def test_compute_ble_quality_scores_count_spread_freshness_and_outliers() -> None:
-    recent = datetime.now(UTC).isoformat()
+def test_compute_ble_quality_uses_trd_component_weights() -> None:
+    now = datetime.now(UTC)
+    recent = now.isoformat()
     readings = [
         {"gateway_id": "gw-1", "rssi": -50, "timestamp": recent},
         {"gateway_id": "gw-2", "rssi": -52, "timestamp": recent},
         {"gateway_id": "gw-3", "rssi": -51, "timestamp": recent},
         {"gateway_id": "gw-4", "rssi": -90, "timestamp": recent},
     ]
-    quality = compute_ble_quality(readings, {})
-    assert quality == 0.94
+    gateways = {
+        f"gw-{index}": {"x": index, "y": index}
+        for index in range(1, 5)
+    }
+    quality = compute_ble_quality(readings, gateways, evaluated_at=now)
+    assert quality == pytest.approx(1.0)
 
 
 def test_compute_ble_quality_uses_distinct_gateway_count() -> None:
@@ -107,8 +112,8 @@ def test_compute_ble_quality_uses_distinct_gateway_count() -> None:
             {"gateway_id": "gw-1", "rssi": -50},
             {"gateway_id": "gw-1", "rssi": -55},
         ],
-        {},
-    ) == 0.0
+        {"gw-1": {"x": 1, "y": 2}},
+    ) == pytest.approx(0.7)
 
 
 def test_compute_ble_quality_decays_stale_readings() -> None:

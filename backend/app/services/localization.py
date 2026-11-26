@@ -1,14 +1,26 @@
 from datetime import UTC, datetime
 import math
-from statistics import median
-from typing import TypedDict
 from collections.abc import Mapping, Sequence
 from typing import Any
+from typing import TypedDict
 
 TX_POWER = -59.0
 PATH_LOSS_EXPONENT = 2.0
 FRESHNESS_GRACE_SECONDS = 60.0
 FRESHNESS_EXPIRY_SECONDS = 300.0
+BLE_QUALITY_WEIGHTS = {
+    "gateway_count_score": 0.40,
+    "rssi_spread_score": 0.30,
+    "freshness_score": 0.20,
+    "capability_score": 0.10,
+}
+
+
+class BleQualityBreakdown(TypedDict):
+    gateway_count_score: float
+    rssi_spread_score: float
+    freshness_score: float
+    capability_score: float
 
 
 class CalibrationInfo(TypedDict):
@@ -24,6 +36,7 @@ class LocalizationResult(TypedDict):
     zone_id: str | None
     gateway_count: int
     ble_quality: float
+    ble_quality_breakdown: BleQualityBreakdown
     rssi_spread: float
     calibration: CalibrationInfo
     method: str
@@ -104,21 +117,36 @@ def _reading_timestamps(readings: Sequence[Mapping[str, Any]]) -> list[datetime]
 def compute_ble_quality(
     readings: list[dict[str, Any]],
     gateways: dict[str, Any],
+    evaluated_at: datetime | None = None,
 ) -> float:
+    terms = compute_ble_quality_breakdown(readings, gateways, evaluated_at)
+    return round(
+        sum(weight * terms[name] for name, weight in BLE_QUALITY_WEIGHTS.items()),
+        4,
+    )
+
+
+def compute_ble_quality_breakdown(
+    readings: list[dict[str, Any]],
+    gateways: dict[str, Any],
+    evaluated_at: datetime | None = None,
+) -> BleQualityBreakdown:
     distinct_gateway_count = len(
         {str(reading["gateway_id"]) for reading in readings}
     )
-    if distinct_gateway_count < 2:
-        return 0.0
-
     gateway_count_score = min(distinct_gateway_count / 4.0, 1.0)
 
     rssi_values = [float(reading["rssi"]) for reading in readings]
-    rssi_spread_score = 1.0 if max(rssi_values) != min(rssi_values) else 0.5
+    rssi_spread_score = (
+        1.0 if max(rssi_values) != min(rssi_values) else 0.5
+    ) if rssi_values else 0.0
 
     timestamps = _reading_timestamps(readings)
     if timestamps:
-        now = datetime.now(UTC)
+        now = evaluated_at or datetime.now(UTC)
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=UTC)
+        now = now.astimezone(UTC)
         scores = []
         for timestamp in timestamps:
             age_seconds = max(0.0, (now - timestamp).total_seconds())
@@ -130,27 +158,35 @@ def compute_ble_quality(
                 scores.append(max(0.0, remaining / decay_window))
         freshness_score = sum(scores) / len(scores)
     else:
-        freshness_score = 1.0
+        freshness_score = 1.0 if readings else 0.0
 
-    rssi_median = median(rssi_values)
-    consistent_count = sum(abs(value - rssi_median) <= 15.0 for value in rssi_values)
-    consistency_score = consistent_count / len(rssi_values)
-
-    return round(
-        (
-            gateway_count_score
-            + rssi_spread_score
-            + freshness_score
-            + consistency_score
-        )
-        / 4.0,
-        2,
+    known_gateway_count = sum(
+        1
+        for gateway_id in {
+            str(reading["gateway_id"]) for reading in readings
+        }
+        if gateway_id in gateways
+        and isinstance(gateways[gateway_id], Mapping)
+        and "x" in gateways[gateway_id]
+        and "y" in gateways[gateway_id]
     )
+    capability_score = (
+        known_gateway_count / distinct_gateway_count
+        if distinct_gateway_count
+        else 0.0
+    )
+    return {
+        "gateway_count_score": gateway_count_score,
+        "rssi_spread_score": rssi_spread_score,
+        "freshness_score": freshness_score,
+        "capability_score": capability_score,
+    }
 
 
 def weighted_centroid_localization(
     readings: list[dict[str, Any]],
     gateways: dict[str, Any],
+    evaluated_at: datetime | None = None,
 ) -> LocalizationResult:
     """Estimate location from RSSI-weighted gateway positions.
 
@@ -173,9 +209,22 @@ def weighted_centroid_localization(
     rssi_values = [float(reading["rssi"]) for reading in valid_readings]
     rssi_spread = max(rssi_values) - min(rssi_values) if rssi_values else 0.0
     calibration = get_calibration_info(gateways)
+    ble_quality_breakdown = compute_ble_quality_breakdown(
+        valid_readings,
+        gateways,
+        evaluated_at,
+    )
+    ble_quality = round(
+        sum(
+            weight * ble_quality_breakdown[name]
+            for name, weight in BLE_QUALITY_WEIGHTS.items()
+        ),
+        4,
+    )
     if distinct_gateway_count < 2:
         return {
-            "ble_quality": 0.0,
+            "ble_quality": ble_quality,
+            "ble_quality_breakdown": ble_quality_breakdown,
             "rssi_spread": rssi_spread,
             "calibration": calibration,
             "x": None,
@@ -200,7 +249,8 @@ def weighted_centroid_localization(
 
     if weight_total == 0:
         return {
-            "ble_quality": compute_ble_quality(valid_readings, gateways),
+            "ble_quality": ble_quality,
+            "ble_quality_breakdown": ble_quality_breakdown,
             "rssi_spread": rssi_spread,
             "calibration": calibration,
             "x": None,
@@ -225,7 +275,8 @@ def weighted_centroid_localization(
         "y": y,
         "zone_id": zone_id,
         "gateway_count": distinct_gateway_count,
-        "ble_quality": compute_ble_quality(valid_readings, gateways),
+        "ble_quality": ble_quality,
+        "ble_quality_breakdown": ble_quality_breakdown,
         "rssi_spread": rssi_spread,
         "calibration": calibration,
         "method": "wcl_zone_level",

@@ -1,9 +1,9 @@
 import os
 from datetime import timedelta
-from pathlib import Path
 
-DEFAULT_DATABASE_PATH = Path(__file__).resolve().parents[1] / "data" / "floortrack.db"
-DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
+DATABASE_URL = os.getenv("DATABASE_URL")
+if not DATABASE_URL:
+    DATABASE_URL = "postgresql+psycopg://floortrack:floortrack@localhost:5432/floortrack"
 CONFIRMATION_WINDOW_HOURS = float(os.getenv("CONFIRMATION_WINDOW_HOURS", "24"))
 
 if CONFIRMATION_WINDOW_HOURS <= 0:

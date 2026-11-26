@@ -383,12 +383,19 @@ def _confidence_for_conflict(
             "ble_events": [
                 {
                     "zone_id": "ward-b",
-                    "ble_quality": ble_quality,
+                    "ble_quality_breakdown": {
+                        "gateway_count_score": ble_quality,
+                        "rssi_spread_score": ble_quality,
+                        "freshness_score": ble_quality,
+                        "capability_score": ble_quality,
+                    },
                     "timestamp": now,
                     "gateway_count": 4,
                 }
             ],
             "zones": {},
+            "asset_id": "validation-asset",
+            "evaluated_at": now,
         }
     )
 
@@ -396,8 +403,9 @@ def _confidence_for_conflict(
 def test_camera_ble_conflict_high_score() -> None:
     result = _confidence_for_conflict(1.0, 1.0)
     assert result["decision_status"] == "sensor_disagreement"
-    assert result["confidence"] == 0.5
-    assert result["confidence_breakdown"]["conflict_penalty"] == 0.3
+    assert result["confidence"] >= 0.8
+    assert result["confidence_band"] == "high"
+    assert result["confidence_breakdown"]["conflict_penalty"] == 0.1
 
 
 def test_camera_ble_conflict_low_score() -> None:
@@ -457,6 +465,13 @@ def test_heartbeat_no_detection(validation_context: ValidationContext) -> None:
     context = validation_context
     session = context["session"]
     camera = context["camera"]
+    asset = context["asset"]
+    original_status = asset.operational_status
+    original_zone_id = asset.current_zone_id
+    original_last_fusion_at = asset.last_fusion_at
+    history_count = session.scalar(
+        select(func.count()).select_from(AssetStatusHistory)
+    )
     counts_before = {
         model: session.scalar(select(func.count()).select_from(model))
         for model in (CameraEvent, BleEvent, LocationEstimate, AssetCurrentState)
@@ -468,6 +483,16 @@ def test_heartbeat_no_detection(validation_context: ValidationContext) -> None:
     )
 
     assert response.status_code == 200
+    assert response.json()["status"] == "active"
+    session.refresh(camera)
+    session.refresh(asset)
+    assert camera.status == "active"
+    assert asset.operational_status == original_status
+    assert asset.current_zone_id == original_zone_id
+    assert asset.last_fusion_at == original_last_fusion_at
+    assert session.scalar(
+        select(func.count()).select_from(AssetStatusHistory)
+    ) == history_count
     for model in (CameraEvent, BleEvent, LocationEstimate, AssetCurrentState):
         assert session.scalar(select(func.count()).select_from(model)) == counts_before[model]
 
@@ -704,8 +729,13 @@ def test_forecast_zero_demand() -> None:
     )
 
     assert response.status_code == 200
-    assert response.json()["indicator"] == 0
-    assert response.json()["band"] == "low"
+    body = response.json()
+    assert body["demand"] == 0
+    assert body["shortfall_units"] == 0
+    assert body["indicator"] == 0
+    assert body["band"] == "low"
+    assert body["calibrated"] is False
+    assert "Demand 0" in body["reason"]
 
 
 def test_forecast_shortage() -> None:

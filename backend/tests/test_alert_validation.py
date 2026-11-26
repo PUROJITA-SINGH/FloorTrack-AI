@@ -26,6 +26,7 @@ def test_legitimate_facility_and_zone_phrases_are_accepted(title: str, message: 
         ("Hoarding Warning", "Stop hoarding infusion pumps"),
         ("Staff Notice", "Staff is lazy and neglected maintenance"),
         ("Negligent Care", "Equipment handling was negligent"),
+        ("Negligent Ward", "Please review the equipment status."),
         ("Missing Pump", "Infusion pump was stolen from storage"),
         ("Hoarder Alert", "Unit hoarder holding extra pumps"),
         ("Neglect Alert", "Apparent neglect of clean pumps"),

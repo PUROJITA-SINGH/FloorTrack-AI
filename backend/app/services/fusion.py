@@ -217,11 +217,16 @@ def run_fusion(asset_id: str, db: Session) -> dict[str, Any]:
         distinct_gateway_count = len(
             {str(reading["gateway_id"]) for reading in readings}
         )
-        localization = weighted_centroid_localization(readings, gateway_positions)
+        localization = weighted_centroid_localization(
+            readings,
+            gateway_positions,
+            evaluated_at=now,
+        )
         ble_evidence.append(
             {
                 "zone_id": localization["zone_id"],
                 "ble_quality": localization["ble_quality"],
+                "ble_quality_breakdown": localization["ble_quality_breakdown"],
                 "timestamp": latest_ble_event.timestamp,
                 "gateway_count": localization["gateway_count"],
                 "distinct_gateway_count": distinct_gateway_count,
@@ -236,6 +241,7 @@ def run_fusion(asset_id: str, db: Session) -> dict[str, Any]:
         "ble_events": ble_evidence,
         "asset_id": asset_id,
         "zones": adjacency_map,
+        "evaluated_at": now,
     }
 
     cameras = db.scalars(
@@ -302,16 +308,14 @@ def run_fusion(asset_id: str, db: Session) -> dict[str, Any]:
             if ble_zone_id in zones_by_id
             else ble_zone_id or "unknown zone"
         )
-        partial_agreement = (
-            " across adjacent zones (partial zone agreement)"
-            if confidence_result["confidence_breakdown"]["zone_agreement"] == 0.5
-            else ""
-        )
         confidence_result["reason"] = (
-            f"Sensor disagreement{partial_agreement}: camera reports "
+            "Sensor disagreement: camera reports "
             f"{camera_zone_name}, BLE reports {ble_zone_name} "
             f"(confidence {confidence_result['confidence']:.2f}, "
             f"{confidence_result['confidence_band']} band)"
+        )
+        confidence_result["confidence_breakdown"]["explanation"] = (
+            confidence_result["reason"]
         )
     fusion_decision = FusionDecision(
         asset_id=asset_uuid,

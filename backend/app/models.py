@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
@@ -17,37 +17,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB as PostgreSQLJSONB
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.types import TypeDecorator
-
 from app.database import Base
 
 UUID = Uuid
 JSONB = JSON().with_variant(PostgreSQLJSONB(), "postgresql")
 
 
-class UTCDateTime(TypeDecorator[datetime]):
-    impl = SQLDateTime
-    cache_ok = True
-
-    def process_bind_param(self, value: datetime | None, dialect) -> datetime | None:
-        if value is None:
-            return None
-        if value.tzinfo is None:
-            value = value.replace(tzinfo=UTC)
-        value = value.astimezone(UTC)
-        return value.replace(tzinfo=None) if dialect.name == "sqlite" else value
-
-    def process_result_value(
-        self,
-        value: datetime | None,
-        _dialect,
-    ) -> datetime | None:
-        if value is None:
-            return None
-        return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
-
-
-DateTime = UTCDateTime
+DateTime = SQLDateTime
 
 
 class Facility(Base):
@@ -109,11 +85,15 @@ class Asset(Base):
     floor_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("floors.id"), nullable=False)
     current_zone_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("zones.id"))
     operational_status: Mapped[str] = mapped_column(Text, nullable=False)
-    status_source: Mapped[str] = mapped_column(Text, nullable=False)
-    status_actor: Mapped[str] = mapped_column(Text, nullable=False)
-    status_reason: Mapped[str] = mapped_column(Text, nullable=False)
-    status_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status_source: Mapped[str | None] = mapped_column(Text)
+    status_actor: Mapped[str | None] = mapped_column(Text)
+    status_reason: Mapped[str | None] = mapped_column(Text)
+    status_confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        server_default=text("now()"),
+    )
     status_stale_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status_adapter_name: Mapped[str | None] = mapped_column(Text)
     last_fusion_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
@@ -278,9 +258,9 @@ class AssetStatusHistory(Base):
     asset_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("assets.id"), nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False)
     source: Mapped[str] = mapped_column(Text, nullable=False)
-    actor: Mapped[str] = mapped_column(Text, nullable=False)
+    actor: Mapped[str | None] = mapped_column(Text)
     reason: Mapped[str] = mapped_column(Text, nullable=False)
-    adapter_name: Mapped[str] = mapped_column(Text, nullable=False)
+    adapter_name: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 
@@ -354,7 +334,7 @@ class MovementHistory(Base):
 
 
 class AuditLog(Base):
-    __tablename__ = "audit_log"
+    __tablename__ = "audit_logs"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
     action: Mapped[str] = mapped_column(Text, nullable=False)

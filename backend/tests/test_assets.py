@@ -3,7 +3,7 @@ from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session
 
 from app.config import CONFIRMATION_WINDOW
@@ -110,6 +110,41 @@ def test_user_status_update_records_history_in_one_transaction(
             AssetStatusHistory.asset_id == asset.id
         )
     ) == 1
+
+
+def test_status_update_rolls_back_when_history_write_fails(
+    assets_client: tuple[TestClient, Session, Asset, AssetType, Zone],
+) -> None:
+    client, session, asset, _, _ = assets_client
+    session.commit()
+
+    def reject_history_insert(_mapper, _connection, _target) -> None:
+        raise RuntimeError("simulated status history write failure")
+
+    event.listen(AssetStatusHistory, "before_insert", reject_history_insert)
+    try:
+        with pytest.raises(RuntimeError, match="simulated status history write failure"):
+            client.post(
+                f"/api/v1/assets/{asset.id}/operational-status",
+                json={
+                    "status": "available",
+                    "source": "user",
+                    "actor": "admin",
+                    "reason": "confirmation",
+                },
+            )
+    finally:
+        event.remove(AssetStatusHistory, "before_insert", reject_history_insert)
+
+    stored_status = session.scalar(
+        select(Asset.operational_status).where(Asset.id == asset.id)
+    )
+    assert stored_status == "status_unknown"
+    assert session.scalar(
+        select(func.count()).select_from(AssetStatusHistory).where(
+            AssetStatusHistory.asset_id == asset.id
+        )
+    ) == 0
 
 
 @pytest.mark.parametrize(
