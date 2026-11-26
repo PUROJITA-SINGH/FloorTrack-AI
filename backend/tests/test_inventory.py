@@ -50,6 +50,7 @@ def inventory_client() -> Iterator[tuple[TestClient, Session]]:
                 status_source="user",
                 status_actor="fixture",
                 status_reason="test setup",
+                status_confirmed_at=datetime.now(UTC),
                 status_stale_after=datetime.now(UTC) + timedelta(hours=1),
             ),
             Asset(
@@ -61,6 +62,7 @@ def inventory_client() -> Iterator[tuple[TestClient, Session]]:
                 status_source="user",
                 status_actor="fixture",
                 status_reason="test setup",
+                status_confirmed_at=datetime.now(UTC),
                 status_stale_after=datetime.now(UTC) + timedelta(hours=1),
             ),
             Asset(
@@ -72,6 +74,7 @@ def inventory_client() -> Iterator[tuple[TestClient, Session]]:
                 status_source="user",
                 status_actor="fixture",
                 status_reason="test setup",
+                status_confirmed_at=datetime.now(UTC),
                 status_stale_after=datetime.now(UTC) - timedelta(hours=1),
             ),
             Asset(

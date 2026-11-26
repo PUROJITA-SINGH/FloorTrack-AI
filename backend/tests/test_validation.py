@@ -91,6 +91,7 @@ def validation_context(
         status_source="user",
         status_actor="validation",
         status_reason="test fixture",
+        status_confirmed_at=datetime.now(UTC),
         status_stale_after=datetime.now(UTC) + timedelta(hours=2),
     )
     session.add(asset)

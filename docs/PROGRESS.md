@@ -2,6 +2,12 @@
 
 Checkpoint commit before audit fixes: `a243626`
 
+## Verification After Handoff
+
+- **A1 re-check:** The resolved decisions are recorded in the TRD and open-gaps document. `.gitignore` has no stray `.envMINI PROJECT/` entry; the `MINI PROJECT/` documentation pack is tracked. `backend/.env` and `backend/data/floortrack.db` are ignored.
+- **A2 re-check:** A clean `floortrack_test` schema upgraded to Alembic head (`0002_status_confirmed_at`). Migration DDL defines PostgreSQL UUID, timezone-aware timestamps, JSONB, unique event/idempotency keys and the required confidence/decision CHECK constraints. `camera_events` has no absence/missing column. The provenance function is installed after tables and indexes with separate BEFORE INSERT and BEFORE UPDATE triggers. Direct-SQL negative tests cover INSERT and UPDATE attempts using `bulk_import`, `sensor`, `simulator` and `ble`.
+- **A3 (isolated PostgreSQL tests):** `conftest.py` refuses a `floortrack` target with exit code 4 before connecting. The full suite passes against `floortrack_test`: **164 passed**. Three test fixtures now supply `status_confirmed_at` when constructing confirmed statuses, matching the database provenance invariant.
+
 ## Completed Steps
 
 - **Pre-edit Verification**:

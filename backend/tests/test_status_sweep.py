@@ -28,6 +28,7 @@ def test_status_expiry_sweep_updates_expired_assets_once() -> None:
             status_source="user",
             status_actor="unit manager",
             status_reason="confirmed",
+            status_confirmed_at=datetime.now(UTC),
             status_stale_after=datetime.now(UTC) - timedelta(minutes=1),
         )
         session.add(asset)
