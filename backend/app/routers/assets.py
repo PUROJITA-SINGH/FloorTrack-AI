@@ -10,10 +10,12 @@ from sqlalchemy.orm import Session
 from app.config import CONFIRMATION_WINDOW
 from app.database import get_db
 from app.models import (
+    Alert,
     Asset,
     AssetCurrentState,
     AssetStatusHistory,
     AssetType,
+    AuditLog,
     Camera,
     CoverageFigure,
     FusionDecision,
@@ -149,7 +151,7 @@ def update_operational_status(
     asset_id: str,
     update: OperationalStatusUpdate,
     db: Session = Depends(get_db),
-) -> dict[str, str | datetime]:
+) -> dict[str, str | datetime | None]:
     if update.source not in {"user", "workflow_adapter"}:
         raise HTTPException(
             status_code=400,
@@ -163,7 +165,8 @@ def update_operational_status(
         if not update.actor or not update.actor.strip():
             raise HTTPException(status_code=400, detail="actor is required for user updates")
         actor = update.actor.strip()
-        adapter_name = update.adapter_name or "user"
+        history_adapter_name = update.adapter_name or "user"
+        asset_adapter_name = None
     else:
         if not update.adapter_name or not update.adapter_name.strip():
             raise HTTPException(
@@ -171,17 +174,25 @@ def update_operational_status(
                 detail="adapter_name is required for workflow_adapter updates",
             )
         actor = update.adapter_name.strip()
-        adapter_name = update.adapter_name.strip()
+        history_adapter_name = update.adapter_name.strip()
+        asset_adapter_name = history_adapter_name
 
     asset = _get_asset_or_404(asset_id, db)
-    confirmed_at = datetime.now(UTC)
-    stale_after = confirmed_at + CONFIRMATION_WINDOW
+    now = datetime.now(UTC)
+    if update.status == "status_unknown":
+        confirmed_at: datetime | None = None
+        stale_after: datetime | None = None
+    else:
+        confirmed_at = now
+        stale_after = now + CONFIRMATION_WINDOW
+    reason = update.reason.strip()
 
     try:
         asset.operational_status = update.status
         asset.status_source = update.source
         asset.status_actor = actor
-        asset.status_reason = update.reason
+        asset.status_adapter_name = asset_adapter_name
+        asset.status_reason = reason
         asset.status_confirmed_at = confirmed_at
         asset.status_stale_after = stale_after
         db.add(
@@ -190,8 +201,22 @@ def update_operational_status(
                 status=update.status,
                 source=update.source,
                 actor=actor,
-                reason=update.reason,
-                adapter_name=adapter_name,
+                reason=reason,
+                adapter_name=history_adapter_name,
+            )
+        )
+        db.add(
+            AuditLog(
+                action="operational_status_updated",
+                entity_type="asset",
+                entity_id=str(asset.id),
+                actor=actor,
+                details={
+                    "status": update.status,
+                    "source": update.source,
+                    "reason": reason,
+                    "adapter_name": history_adapter_name,
+                },
             )
         )
         db.commit()

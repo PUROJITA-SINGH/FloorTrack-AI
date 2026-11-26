@@ -46,7 +46,6 @@ def receive_heartbeat(
         sensor_status = "offline"
 
     sensor.last_heartbeat_at = heartbeat_at
-    sensor.last_seen_at = heartbeat_at
     sensor.status = sensor_status
     db.add(
         SensorHeartbeat(

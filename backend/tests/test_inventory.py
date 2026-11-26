@@ -1,13 +1,25 @@
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import engine, get_db
 from app.main import app
-from app.models import Alert, Asset, AssetType, Facility, Floor, ParLevel, Zone
+from app.models import (
+    Alert,
+    AlertAction,
+    Asset,
+    AssetType,
+    AuditLog,
+    Facility,
+    Floor,
+    ParLevel,
+    Zone,
+)
 
 
 @pytest.fixture
@@ -161,7 +173,7 @@ def test_inventory_creates_one_open_alert_per_deficit_pair(
 def test_acknowledged_alert_is_not_immediately_recreated(
     inventory_client: tuple[TestClient, Session],
 ) -> None:
-    client, _ = inventory_client
+    client, session = inventory_client
     client.get("/api/v1/inventory")
     client.post("/api/v1/alerts/reconcile")
     open_alerts = client.get("/api/v1/alerts", params={"status": "open"}).json()
@@ -186,6 +198,20 @@ def test_acknowledged_alert_is_not_immediately_recreated(
         "/api/v1/alerts", params={"status": "acknowledged"}
     ).json()
     assert any(item["id"] == alert["id"] for item in acknowledged)
+    action = session.scalar(
+        select(AlertAction).where(
+            AlertAction.alert_id == UUID(alert["id"]),
+            AlertAction.action == "acknowledged",
+        )
+    )
+    assert action is not None
+    assert action.actor == "demo_admin"
+    assert session.scalar(
+        select(AuditLog).where(
+            AuditLog.action == "alert_acknowledged",
+            AuditLog.entity_id == alert["id"],
+        )
+    ) is not None
 
 
 def test_dismissed_alert_stays_dismissed_until_deficit_resolves(

@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Alert, AssetType, AuditLog, WebhookLog, Zone
+from app.models import Alert, AlertAction, AssetType, AuditLog, WebhookLog, Zone
 from app.routers.inventory import (
     ensure_par_deficit_alerts,
     validate_alert_text,
@@ -144,6 +144,14 @@ def confirm_alert(
         )
     )
     db.add(
+        AlertAction(
+            alert_id=alert.id,
+            action="confirmed",
+            actor=actor,
+            reason=f"Confirmed for mock {confirmation.channel} webhook",
+        )
+    )
+    db.add(
         AuditLog(
             action="alert_confirmed",
             entity_type="alert",
@@ -171,10 +179,29 @@ def acknowledge_alert(
     alert = db.get(Alert, alert_id)
     if alert is None:
         raise HTTPException(status_code=404, detail="Alert not found")
+    actor = acknowledgement.actor.strip()
+    if not actor:
+        raise HTTPException(status_code=422, detail="actor is required")
 
     alert.status = "acknowledged"
     alert.acknowledged_at = datetime.now(UTC)
-    alert.acknowledged_by = acknowledgement.actor
+    alert.acknowledged_by = actor
+    db.add(
+        AlertAction(
+            alert_id=alert.id,
+            action="acknowledged",
+            actor=actor,
+        )
+    )
+    db.add(
+        AuditLog(
+            action="alert_acknowledged",
+            entity_type="alert",
+            entity_id=str(alert.id),
+            actor=actor,
+            details={"status": "acknowledged"},
+        )
+    )
     db.commit()
     return {
         "id": str(alert.id),
@@ -191,5 +218,21 @@ def dismiss_alert(alert_id: UUID, db: Session = Depends(get_db)) -> dict[str, st
         raise HTTPException(status_code=404, detail="Alert not found")
 
     alert.status = "dismissed"
+    db.add(
+        AlertAction(
+            alert_id=alert.id,
+            action="dismissed",
+            actor="operator",
+        )
+    )
+    db.add(
+        AuditLog(
+            action="alert_dismissed",
+            entity_type="alert",
+            entity_id=str(alert.id),
+            actor="operator",
+            details={"status": "dismissed"},
+        )
+    )
     db.commit()
     return {"id": str(alert.id), "status": alert.status}

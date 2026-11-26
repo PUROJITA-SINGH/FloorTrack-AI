@@ -728,25 +728,28 @@ def test_ble_concurrent_duplicate_returns_duplicate_after_rollback(
     assert session.rolled_back
 
 
-def test_ble_empty_readings_are_rejected_as_silence(
+def test_ble_empty_readings_are_stored_without_changing_asset_state(
     ingestion_context: IngestionContext,
 ) -> None:
     client = ingestion_context["client"]
     session = ingestion_context["session"]
+    asset = ingestion_context["asset"]
     response = client.post(
         "/api/v1/events/ble?trigger_fusion=true",
         json=ble_payload(ingestion_context, "ingestion-ble-empty", []),
     )
 
-    assert response.status_code == 422
-    asset = ingestion_context["asset"]
+    assert response.status_code == 201
+    assert response.json()["readings_count"] == 0
+    event = session.scalar(
+        select(BleEvent).where(BleEvent.event_id == "ingestion-ble-empty")
+    )
+    assert event is not None
+    assert event.readings == []
     session.refresh(asset)
     assert asset.operational_status == "status_unknown"
     assert asset.current_zone_id is None
     assert asset.last_fusion_at is None
-    assert session.scalar(
-        select(BleEvent).where(BleEvent.event_id == "ingestion-ble-empty")
-    ) is None
     assert session.scalar(
         select(func.count()).select_from(AssetCurrentState).where(
             AssetCurrentState.asset_id == asset.id
@@ -757,6 +760,7 @@ def test_ble_empty_readings_are_rejected_as_silence(
             LocationEstimate.asset_id == asset.id
         )
     ) == 0
+    assert response.json()["fusion_results"][0]["state_changed"] is False
 
 
 @pytest.mark.parametrize("event_type", ["camera", "ble"])

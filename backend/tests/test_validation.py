@@ -349,7 +349,7 @@ def test_single_gateway_no_position(validation_context: ValidationContext) -> No
     assert session.scalar(select(func.count()).select_from(AssetCurrentState)) == 0
 
 
-def test_sensor_silence_is_not_an_ingestible_ble_event(
+def test_empty_ble_batch_is_stored_as_evidence_without_location_state(
     validation_context: ValidationContext,
 ) -> None:
     context = validation_context
@@ -363,8 +363,9 @@ def test_sensor_silence_is_not_an_ingestible_ble_event(
     result = run_fusion(str(context["asset"].id), session)
 
     event = session.scalar(select(BleEvent).where(BleEvent.event_id == event_id))
-    assert response.status_code == 422
-    assert event is None
+    assert response.status_code == 201
+    assert event is not None
+    assert event.readings == []
     assert result["status"] == "camera_silent"
     assert result["state_changed"] is False
     assert session.scalar(select(func.count()).select_from(LocationEstimate)) == 0

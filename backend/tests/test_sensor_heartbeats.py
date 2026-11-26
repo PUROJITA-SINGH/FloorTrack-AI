@@ -37,6 +37,7 @@ def sensor_client() -> Iterator[tuple[TestClient, Session, Camera, Gateway]]:
         name="Heartbeat test camera",
         coverage_zone_ids=[],
         heartbeat_timeout_s=60,
+        last_seen_at=datetime.now(UTC) - timedelta(hours=1),
         status="offline",
     )
     gateway = Gateway(
@@ -45,6 +46,7 @@ def sensor_client() -> Iterator[tuple[TestClient, Session, Camera, Gateway]]:
         x=0,
         y=0,
         heartbeat_timeout_s=60,
+        last_seen_at=datetime.now(UTC) - timedelta(hours=1),
         status="offline",
     )
     session.add_all([camera, gateway])
@@ -75,6 +77,7 @@ def test_camera_heartbeat_updates_status_without_creating_events(
     expected_status: str,
 ) -> None:
     client, session, camera, _ = sensor_client
+    last_detection_at = camera.last_seen_at
     timestamp = datetime.now(UTC) - timedelta(seconds=age_seconds)
 
     response = client.post(
@@ -87,6 +90,7 @@ def test_camera_heartbeat_updates_status_without_creating_events(
     session.refresh(camera)
     assert camera.status == expected_status
     assert camera.last_heartbeat_at == timestamp
+    assert camera.last_seen_at == last_detection_at
     assert session.scalar(select(func.count()).select_from(CameraEvent)) == 0
     assert session.scalar(select(func.count()).select_from(LocationEstimate)) == 0
     assert session.scalar(select(func.count()).select_from(AssetCurrentState)) == 0
@@ -96,6 +100,7 @@ def test_gateway_heartbeat_is_supported(
     sensor_client: tuple[TestClient, Session, Camera, Gateway],
 ) -> None:
     client, session, _, gateway = sensor_client
+    last_detection_at = gateway.last_seen_at
     timestamp = datetime.now(UTC).isoformat()
 
     response = client.post(
@@ -108,6 +113,7 @@ def test_gateway_heartbeat_is_supported(
     session.refresh(gateway)
     assert gateway.status == "active"
     assert gateway.last_heartbeat_at is not None
+    assert gateway.last_seen_at == last_detection_at
 
 
 def test_missing_sensor_returns_404(

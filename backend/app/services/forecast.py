@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Asset, DemandEvent
+from app.models import Asset, AssetType, DemandEvent, ForecastSnapshot
 from app.services.status_sweep import run_status_expiry_sweep
 
 ForecastBand = Literal["low", "moderate", "high", "critical"]
@@ -98,8 +98,32 @@ def get_forecast(
     else:
         demand = db.scalar(demand_query)
     projected_usable = db.scalar(usable_query)
-    return build_forecast(
+    result = build_forecast(
         int(demand or 0),
         int(projected_usable or 0),
         horizon_days=horizon_days,
     )
+    snapshot_asset_type_id = asset_type_id or db.scalar(
+        select(AssetType.id).order_by(AssetType.created_at).limit(1)
+    )
+    if snapshot_asset_type_id is not None:
+        db.add(
+            ForecastSnapshot(
+                zone_id=zone_id,
+                asset_type_id=snapshot_asset_type_id,
+                horizon_days=horizon_days,
+                demand=result["demand"],
+                usable_inventory=result["projected_usable"],
+                shortfall_units=result["shortfall_units"],
+                shortage_indicator=result["shortage_indicator"],
+                band=result["band"],
+                assumptions={
+                    "demand_source": "demand_events" if demand_count is None else "override",
+                    "calibrated": False,
+                    "horizon_days": horizon_days,
+                },
+                calibrated=False,
+            )
+        )
+        db.commit()
+    return result

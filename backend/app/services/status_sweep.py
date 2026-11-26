@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Asset, AssetStatusHistory
+from app.models import Asset, AssetStatusHistory, AuditLog
 
 
 def run_status_expiry_sweep(session: Session) -> int:
@@ -16,12 +16,14 @@ def run_status_expiry_sweep(session: Session) -> int:
         )
     ).all()
     for asset in expired_assets:
+        previous_status = asset.operational_status
         asset.operational_status = "status_unknown"
         asset.status_stale_after = None
         asset.status_source = "workflow_adapter"
         asset.status_actor = "status-expiry-sweep"
+        asset.status_adapter_name = "status-expiry-sweep"
         asset.status_reason = "confirmation window elapsed"
-        asset.status_confirmed_at = now
+        asset.status_confirmed_at = None
         session.add(
             AssetStatusHistory(
                 asset_id=asset.id,
@@ -30,6 +32,19 @@ def run_status_expiry_sweep(session: Session) -> int:
                 actor="status-expiry-sweep",
                 reason="confirmation window elapsed",
                 adapter_name="status-expiry-sweep",
+            )
+        )
+        session.add(
+            AuditLog(
+                action="status_expired",
+                entity_type="asset",
+                entity_id=str(asset.id),
+                actor="status-expiry-sweep",
+                details={
+                    "previous_status": previous_status,
+                    "new_status": "status_unknown",
+                    "reason": "confirmation window elapsed",
+                },
             )
         )
     session.flush()

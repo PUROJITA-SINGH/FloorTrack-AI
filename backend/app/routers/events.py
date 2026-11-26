@@ -40,8 +40,8 @@ class CameraDetection(BaseModel):
 class CameraEventPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    camera_id: str
-    event_id: str
+    camera_id: str = Field(min_length=1)
+    event_id: str = Field(min_length=1)
     timestamp: datetime
     detections: list[CameraDetection] = Field(min_length=1)
 
@@ -59,10 +59,10 @@ class BleReading(BaseModel):
 class BleEventPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    tag_id: str
-    event_id: str
+    tag_id: str = Field(min_length=1)
+    event_id: str = Field(min_length=1)
     timestamp: datetime
-    readings: list[BleReading] = Field(min_length=1)
+    readings: list[BleReading]
 
     @model_validator(mode="after")
     def validate_batch(self) -> "BleEventPayload":
@@ -155,10 +155,14 @@ def ingest_ble_event(
             content={"status": "duplicate", "event_id": payload.event_id},
         )
 
+    event_timestamp = payload.timestamp
+    if event_timestamp.tzinfo is None:
+        event_timestamp = event_timestamp.replace(tzinfo=UTC)
+
     tag = db.scalar(select(Tag).where(Tag.tag_value == payload.tag_id).limit(1))
     asset = resolve_from_ble(payload.tag_id, db)
     timestamp_events = db.scalars(
-        select(BleEvent).where(BleEvent.timestamp == payload.timestamp)
+        select(BleEvent).where(BleEvent.timestamp == event_timestamp)
     ).all()
     if any(
         event.raw_payload.get("tag_id") == payload.tag_id
@@ -188,7 +192,7 @@ def ingest_ble_event(
             tag_id=tag.id if tag is not None else None,
             asset_id=asset.id if asset is not None else None,
             event_id=payload.event_id,
-            timestamp=payload.timestamp,
+            timestamp=event_timestamp,
             readings=[
                 reading.model_dump(mode="json", exclude_none=True)
                 for reading in payload.readings
@@ -208,6 +212,18 @@ def ingest_ble_event(
             return JSONResponse(
                 status_code=200,
                 content={"status": "duplicate", "event_id": payload.event_id},
+            )
+        conflicting_events = db.scalars(
+            select(BleEvent).where(BleEvent.timestamp == event_timestamp)
+        ).all()
+        if any(
+            (tag is not None and event.tag_id == tag.id)
+            or event.raw_payload.get("tag_id") == payload.tag_id
+            for event in conflicting_events
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail="A BLE batch already exists for this tag and timestamp",
             )
         raise
     content: dict[str, Any] = {
