@@ -34,3 +34,8 @@ Checkpoint commit before audit fixes: `a243626`
   - Added `frontend/src/components/FloorMap.test.tsx`: conflict overlay (⚠) renders for `sensor_disagreement`, absent otherwise.
   - Added `frontend/src/pages/ForecastPage.test.tsx`: shows `calibrated=false`, shortfall units, no percentage, band as word.
   - `npm test`: **12 passed**. `npm run lint`: 0 warnings, 0 errors. `npm run build`: success.
+- **Gate A7 (Simulator tests)**:
+  - `pytest.ini` already includes `simulators/tests` in `testpaths`.
+  - `pytest -q`: **164 passed** (backend + simulators).
+  - Simulator tests cover BLE, camera, heartbeat simulators and all scenario definitions.
+  - `pytest` from current clone covers both backend and simulators.
