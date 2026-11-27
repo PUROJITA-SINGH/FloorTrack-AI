@@ -27,3 +27,10 @@ Checkpoint commit before audit fixes: `a243626`
   - Updated `backend/app/models.py` (`status_confirmed_at` nullable without default, `unique=True` on `Asset.code` and `Tag.tag_value`, removed `sqlite_where`, added `AlertAction` and `ForecastSnapshot`).
   - Updated `backend/scripts/seed.py` (`status_confirmed_at=None`, `status_stale_after=None`) and rewrote `backend/scripts/reset_demo.py` for PostgreSQL with mandatory `--confirm` flag and `floortrack_test` refusal guard.
   - Added `test_unconfirmed_status_unknown_asset_has_null_confirmed_at` in `backend/tests/test_provenance.py`.
+- **Gate A6 (Frontend vitest)**:
+  - Installed `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `jsdom` as frontend dev dependencies; `package-lock.json` updated.
+  - Added `frontend/vitest.config.ts` (jsdom environment, globals, setupFiles) and `frontend/vitest.setup.ts` (`@testing-library/jest-dom/vitest`).
+  - Added `frontend/src/components/AssetDetailDrawer.test.tsx`: conflict chip renders before band styling, band shown as word with uncalibrated score, `status_unknown` distinct from `available`.
+  - Added `frontend/src/components/FloorMap.test.tsx`: conflict overlay (⚠) renders for `sensor_disagreement`, absent otherwise.
+  - Added `frontend/src/pages/ForecastPage.test.tsx`: shows `calibrated=false`, shortfall units, no percentage, band as word.
+  - `npm test`: **12 passed**. `npm run lint`: 0 warnings, 0 errors. `npm run build`: success.
