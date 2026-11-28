@@ -139,7 +139,14 @@ def run_fusion(asset_id: str, db: Session) -> dict[str, Any]:
     except ValueError as error:
         raise ValueError(f"Invalid asset ID: {asset_id}") from error
 
-    asset = db.get(Asset, asset_uuid)
+    # Lock the asset row until commit so that concurrent runs for one asset
+    # (request and background task) cannot both insert its current state.
+    asset = db.get(
+        Asset,
+        asset_uuid,
+        with_for_update={"key_share": True},
+        populate_existing=True,
+    )
     if asset is None:
         raise LookupError(f"Asset not found: {asset_id}")
 
