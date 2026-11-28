@@ -252,12 +252,32 @@ class Backend:
 
     def stop(self) -> None:
         if self.process.poll() is None:
-            self.process.terminate()
+            if os.name == "nt":
+                # A Windows venv's python.exe runs the interpreter as a child
+                # process, so stop the whole process tree.
+                subprocess.run(
+                    ["taskkill", "/PID", str(self.process.pid), "/T", "/F"],
+                    capture_output=True,
+                    check=False,
+                )
+            else:
+                self.process.terminate()
             try:
                 self.process.wait(timeout=15)
             except subprocess.TimeoutExpired:
                 self.process.kill()
                 self.process.wait(timeout=15)
+
+    def remove_log(self) -> None:
+        # Windows can keep the file locked briefly after the process has gone.
+        # A leftover temporary file must not change the result of the proof.
+        for _ in range(40):
+            try:
+                self.log_path.unlink(missing_ok=True)
+                return
+            except PermissionError:
+                time.sleep(0.25)
+        say(f"WARNING: temporary log not removed: {self.log_path}")
 
 
 # --------------------------------------------------------------------------
@@ -708,7 +728,7 @@ def main() -> int:
         if backend is not None:
             backend.stop()
             backend_log = backend.log_text()
-            backend.log_path.unlink(missing_ok=True)
+            backend.remove_log()
 
     passed = (
         passed_scenarios == len(SCENARIOS)
