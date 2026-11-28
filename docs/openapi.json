@@ -406,6 +406,35 @@
         }
       }
     },
+    "/api/v1/sensors": {
+      "get": {
+        "tags": [
+          "sensors"
+        ],
+        "summary": "List Sensors",
+        "operationId": "list_sensors_api_v1_sensors_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "items": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "type": "object",
+                  "title": "Response List Sensors Api V1 Sensors Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sensors/{sensor_id}/heartbeat": {
       "post": {
         "tags": [
@@ -1403,6 +1432,9 @@
                       {
                         "type": "string",
                         "format": "date-time"
+                      },
+                      {
+                        "type": "null"
                       }
                     ]
                   },
@@ -1537,10 +1569,12 @@
         "properties": {
           "tag_id": {
             "type": "string",
+            "minLength": 1,
             "title": "Tag Id"
           },
           "event_id": {
             "type": "string",
+            "minLength": 1,
             "title": "Event Id"
           },
           "timestamp": {
@@ -1553,7 +1587,6 @@
               "$ref": "#/components/schemas/BleReading"
             },
             "type": "array",
-            "minItems": 1,
             "title": "Readings"
           }
         },
@@ -1684,10 +1717,12 @@
         "properties": {
           "camera_id": {
             "type": "string",
+            "minLength": 1,
             "title": "Camera Id"
           },
           "event_id": {
             "type": "string",
+            "minLength": 1,
             "title": "Event Id"
           },
           "timestamp": {
