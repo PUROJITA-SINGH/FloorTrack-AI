@@ -120,7 +120,18 @@ def get_asset_history(
     return history
 
 
-@router.get("/{asset_id}/status-history")
+class StatusHistoryEntry(BaseModel):
+    id: UUID
+    asset_id: UUID
+    status: str
+    source: str
+    actor: str | None
+    reason: str
+    adapter_name: str | None
+    created_at: datetime
+
+
+@router.get("/{asset_id}/status-history", response_model=list[StatusHistoryEntry])
 def get_asset_status_history(
     asset_id: str,
     db: Session = Depends(get_db),

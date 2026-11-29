@@ -16,11 +16,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "type": "object",
-                  "title": "Response Health Api V1 Health Get"
+                  "$ref": "#/components/schemas/HealthResponse"
                 }
               }
             }
@@ -419,15 +415,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "items": {
-                      "additionalProperties": true,
-                      "type": "object"
-                    },
-                    "type": "array"
-                  },
-                  "type": "object",
-                  "title": "Response List Sensors Api V1 Sensors Get"
+                  "$ref": "#/components/schemas/SensorListResponse"
                 }
               }
             }
@@ -469,19 +457,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "string",
-                        "format": "date-time"
-                      }
-                    ]
-                  },
-                  "title": "Response Receive Heartbeat Api V1 Sensors  Sensor Id  Heartbeat Post"
+                  "$ref": "#/components/schemas/HeartbeatResponse"
                 }
               }
             }
@@ -1368,8 +1344,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/StatusHistoryEntry"
                   },
                   "title": "Response Get Asset Status History Api V1 Assets  Asset Id  Status History Get"
                 }
@@ -1895,6 +1870,20 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "HealthResponse"
+      },
       "HeartbeatPayload": {
         "properties": {
           "timestamp": {
@@ -1908,6 +1897,30 @@
           "timestamp"
         ],
         "title": "HeartbeatPayload"
+      },
+      "HeartbeatResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "degraded",
+              "offline"
+            ],
+            "title": "Status"
+          },
+          "last_heartbeat_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Heartbeat At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "last_heartbeat_at"
+        ],
+        "title": "HeartbeatResponse"
       },
       "OperationalStatusUpdate": {
         "properties": {
@@ -2002,6 +2015,164 @@
           "created_by"
         ],
         "title": "RedistributionDraftPayload"
+      },
+      "SensorHealth": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "camera",
+              "gateway"
+            ],
+            "title": "Type"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "heartbeat_status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "degraded",
+              "offline"
+            ],
+            "title": "Heartbeat Status"
+          },
+          "last_heartbeat_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Heartbeat At"
+          },
+          "heartbeat_timeout_s": {
+            "type": "integer",
+            "title": "Heartbeat Timeout S"
+          },
+          "last_detection_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Detection At"
+          },
+          "coverage_zone_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Coverage Zone Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "name",
+          "heartbeat_status",
+          "last_heartbeat_at",
+          "heartbeat_timeout_s",
+          "last_detection_at",
+          "coverage_zone_ids"
+        ],
+        "title": "SensorHealth"
+      },
+      "SensorListResponse": {
+        "properties": {
+          "sensors": {
+            "items": {
+              "$ref": "#/components/schemas/SensorHealth"
+            },
+            "type": "array",
+            "title": "Sensors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sensors"
+        ],
+        "title": "SensorListResponse"
+      },
+      "StatusHistoryEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "adapter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adapter Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "asset_id",
+          "status",
+          "source",
+          "actor",
+          "reason",
+          "adapter_name",
+          "created_at"
+        ],
+        "title": "StatusHistoryEntry"
       },
       "StatusSweepRequest": {
         "properties": {

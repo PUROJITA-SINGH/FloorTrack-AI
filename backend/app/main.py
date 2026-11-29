@@ -1,10 +1,14 @@
 from contextlib import asynccontextmanager
+import asyncio
 import os
 from collections.abc import AsyncIterator
+from typing import Literal
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
+from app import config
 from app.database import initialize_database
 from app.routers.assets import router as assets_router
 from app.routers.alerts import router as alerts_router
@@ -17,6 +21,7 @@ from app.routers.integrations import router as integrations_router
 from app.routers.sensors import router as sensors_router
 from app.routers.simulator import router as simulator_router
 from app.routers.zones import router as zones_router
+from app.services.status_sweep import run_status_sweep_loop
 
 
 @asynccontextmanager
@@ -25,7 +30,15 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     from scripts.seed import seed_database
 
     seed_database()
-    yield
+    stop = asyncio.Event()
+    sweeper = asyncio.create_task(
+        run_status_sweep_loop(config.STATUS_SWEEP_INTERVAL_SECONDS, stop)
+    )
+    try:
+        yield
+    finally:
+        stop.set()
+        await sweeper
 
 
 app = FastAPI(
@@ -46,9 +59,13 @@ app.add_middleware(
 api_router = APIRouter()
 
 
+class HealthResponse(BaseModel):
+    status: Literal["ok"]
+
+
 @api_router.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> HealthResponse:
+    return HealthResponse(status="ok")
 
 
 app.include_router(api_router, prefix="/api/v1")

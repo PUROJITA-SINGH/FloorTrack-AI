@@ -15,3 +15,8 @@ if CONFIRMATION_WINDOW_HOURS <= 0:
     raise ValueError("CONFIRMATION_WINDOW_HOURS must be greater than zero")
 
 CONFIRMATION_WINDOW = timedelta(hours=CONFIRMATION_WINDOW_HOURS)
+
+STATUS_SWEEP_INTERVAL_SECONDS = float(os.getenv("STATUS_SWEEP_INTERVAL_SECONDS", "60"))
+
+if not STATUS_SWEEP_INTERVAL_SECONDS > 0:
+    raise ValueError("STATUS_SWEEP_INTERVAL_SECONDS must be greater than zero")

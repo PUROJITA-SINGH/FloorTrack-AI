@@ -45,3 +45,14 @@ Checkpoint commit before audit fixes: `a243626`
 - B1: db, backend and frontend healthy; health ok; 13 assets; agreement scenario exit 0.
 - B2: proof script passed 8/8 twice at b311783; records in results/.
 - Open: A4/A5 test-by-test audit; no regression test for the fusion race; GET /api/v1/sensors returns 500 (step C2).
+
+## C1 and C2, 2026-11-29
+- C1: the backend lifespan runs `status-expiry-sweep` at startup and then every `STATUS_SWEEP_INTERVAL_SECONDS` (default 60), each run in its own session; a run in progress finishes before shutdown.
+- C1 fix: concurrent sweeps wrote duplicate expiry history (24 rows for 13 assets in a live load check on the previous code, 13 after). The sweep now locks the rows it expires, which also stops it overwriting a confirmation made at the same moment.
+- C2: `GET /api/v1/sensors` no longer returns 500. It returns `heartbeat_status`, `last_heartbeat_at`, `heartbeat_timeout_s`, `last_detection_at` and `coverage_zone_ids` separately; heartbeat status is computed at read time (offline if never received; degraded from one timeout; offline from two).
+- C2 fixes: BLE batches now advance gateway `last_seen_at`; a delayed heartbeat no longer moves `last_heartbeat_at` backwards.
+- C2: no 501 routes found in `backend/app`. `/health` and status-history already existed and are now typed. `docs/openapi.json` regenerated.
+- Checked on Linux with PostgreSQL 16: pytest 183 passed; proof script 8/8 twice; npm test 12 passed; lint and build passed; live server with a short window and interval expired all 13 assets with no manual call.
+- Not verified here: Windows, Docker.
+- First Windows run: 182 passed, 1 failed. The delayed-heartbeat test compared timestamp text, which differs when the database time zone is not UTC (Asia/Calcutta); it now compares instants. Rechecked on Linux under UTC and Asia/Kolkata.
+- Open: concurrent `GET /api/v1/inventory` requests can return 500 (duplicate PAR deficit alert insert; also reproduced on the previous code); A4/A5 test-by-test audit; no regression test for the fusion race.

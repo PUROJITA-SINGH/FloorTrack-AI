@@ -173,10 +173,12 @@ def ingest_ble_event(
             detail="A BLE batch already exists for this tag and timestamp",
         )
 
+    reporting_gateways: list[Gateway] = []
     for reading in payload.readings:
         gateway = db.get(Gateway, reading.gateway_id)
         if gateway is None:
             raise HTTPException(status_code=422, detail="Unknown gateway_id")
+        reporting_gateways.append(gateway)
         if reading.phase is not None and "phase" not in gateway.capabilities:
             raise HTTPException(
                 status_code=422,
@@ -187,6 +189,10 @@ def ingest_ble_event(
                 status_code=422,
                 detail=f"Gateway {gateway.name} has not declared AoA capability",
             )
+    # Detection coverage only; liveness comes from heartbeats.
+    for gateway in reporting_gateways:
+        if gateway.last_seen_at is None or event_timestamp > gateway.last_seen_at:
+            gateway.last_seen_at = event_timestamp
     db.add(
         BleEvent(
             tag_id=tag.id if tag is not None else None,
