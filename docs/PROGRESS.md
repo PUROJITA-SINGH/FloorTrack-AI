@@ -56,3 +56,12 @@ Checkpoint commit before audit fixes: `a243626`
 - Not verified here: Windows, Docker.
 - First Windows run: 182 passed, 1 failed. The delayed-heartbeat test compared timestamp text, which differs when the database time zone is not UTC (Asia/Calcutta); it now compares instants. Rechecked on Linux under UTC and Asia/Kolkata.
 - Open: concurrent `GET /api/v1/inventory` requests can return 500 (duplicate PAR deficit alert insert; also reproduced on the previous code); A4/A5 test-by-test audit; no regression test for the fusion race.
+- Windows verification of C1 and C2 (d59ebbb): pytest 183 passed; proof script 8/8; npm test 12 passed; record committed in 912214c.
+
+## Inventory alert race and C3, 2026-11-29
+- Fixed: concurrent inventory or alert reconciliation requests could return 500 on a duplicate PAR deficit alert insert. The insert now skips a row that another request has just created. The regression test failed with `IntegrityError` before the change.
+- C3: the Sensor Health page shows heartbeat status, last heartbeat, timeout, last detection and coverage zones as separate values, with loading, empty, error, out-of-date and outage copy. It refreshes on request only; automatic updates belong to C8.
+- No scenario in `simulators/scenarios/definitions.json` sends heartbeats, so devices show offline during scenarios unless heartbeats are posted separately.
+- Checked on Linux with PostgreSQL 16: pytest 184 passed (UTC and Asia/Kolkata); npm test 23 passed; lint and build passed; proof script 8/8 twice; live server under concurrent load returned no request errors; page checked in Chromium with a real backend, including a failed refresh.
+- Not verified: Windows, Docker.
+- Open: A4/A5 test-by-test audit; no regression test for the fusion race.
