@@ -105,7 +105,11 @@ describe('SensorHealthPage', () => {
   })
 
   it('shows loading copy while waiting', () => {
-    respond(() => new Promise(() => {}))
+    // Neither request settles, so nothing updates after the test has finished.
+    respond(
+      () => new Promise(() => {}),
+      () => new Promise(() => {}),
+    )
     render(<SensorHealthPage />)
 
     expect(screen.getByText('Loading sensor health…')).toBeInTheDocument()

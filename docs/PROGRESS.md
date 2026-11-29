@@ -65,3 +65,11 @@ Checkpoint commit before audit fixes: `a243626`
 - Checked on Linux with PostgreSQL 16: pytest 184 passed (UTC and Asia/Kolkata); npm test 23 passed; lint and build passed; proof script 8/8 twice; live server under concurrent load returned no request errors; page checked in Chromium with a real backend, including a failed refresh.
 - Not verified: Windows, Docker.
 - Open: A4/A5 test-by-test audit; no regression test for the fusion race.
+- Windows verification of the alert fix and C3: pytest 184 passed; npm test 23 passed; lint and build passed; proof script 8/8 at `5d73b85` (record committed in `4657948`). Docker not verified.
+
+## C4, 2026-11-29
+- The asset details panel shows status history from the existing status-history endpoint, newest first, with status, time, source, actor or adapter, and reason. No new route. It has loading, empty, error and retry copy, and states that past entries are not the current status.
+- The API stores the source name as the adapter name for updates made by a person; the panel does not show that placeholder.
+- Removed an `act(...)` warning from the Sensor Health loading test.
+- Checked on Linux: npm test 30 passed; lint and build passed; confirm then expiry shown correctly in Chromium with a real backend; pytest 184 passed (UTC and Asia/Kolkata); proof script 8/8 twice.
+- Not verified: Windows.

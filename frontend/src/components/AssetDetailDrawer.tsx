@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import StatusHistory from './StatusHistory'
 
 type Alert = {
   id: string
@@ -757,6 +758,11 @@ function AssetDetailDrawer({ asset, onClose }: AssetDetailDrawerProps) {
             </p>
           )}
         </section>
+
+        <StatusHistory
+          assetId={currentAsset.id}
+          refreshKey={`${currentAsset.operational_status}|${currentAsset.status_confirmed_at}`}
+        />
 
         {openAlerts.length > 0 && (
           <section
