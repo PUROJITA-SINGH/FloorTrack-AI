@@ -39,3 +39,9 @@ Checkpoint commit before audit fixes: `a243626`
   - `pytest -q`: **164 passed** (backend + simulators).
   - Simulator tests cover BLE, camera, heartbeat simulators and all scenario definitions.
   - `pytest` from current clone covers both backend and simulators.
+
+## Gate B verified on Windows, 2026-11-29
+- Gate A exit (fresh clone, 0079a21): pytest 164 passed; npm test 12 passed; lint and build passed; non-test database refused (exit 4).
+- B1: db, backend and frontend healthy; health ok; 13 assets; agreement scenario exit 0.
+- B2: proof script passed 8/8 twice at b311783; records in results/.
+- Open: A4/A5 test-by-test audit; no regression test for the fusion race; GET /api/v1/sensors returns 500 (step C2).

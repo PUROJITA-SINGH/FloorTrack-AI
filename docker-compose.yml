@@ -1,0 +1,60 @@
+# Local prototype stack: PostgreSQL, the FastAPI backend and the built frontend.
+#   docker compose up --build -d --wait
+#   docker compose down          (keeps the database volume)
+name: floortrack
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: floortrack
+      POSTGRES_PASSWORD: floortrack
+      POSTGRES_DB: floortrack
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # TCP check: the temporary server used during first-time setup has no TCP.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U floortrack -d floortrack"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://floortrack:floortrack@db:5432/floortrack
+      CONFIRMATION_WINDOW_HOURS: ${CONFIRMATION_WINDOW_HOURS:-24}
+      CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-5173}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      # Goes through the proxy, so it also checks the route to the backend.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/v1/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pgdata:
