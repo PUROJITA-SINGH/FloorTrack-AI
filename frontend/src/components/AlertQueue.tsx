@@ -25,7 +25,9 @@ function AlertQueue() {
           params: { status: 'open' },
           signal: controller.signal,
         })
-        setAlerts(Array.isArray(data) ? data : [])
+        // An unexpected body must not look like "no alerts".
+        if (!Array.isArray(data)) throw new Error('Unexpected response')
+        setAlerts(data)
         setError(false)
       } catch {
         if (!controller.signal.aborted) setError(true)
@@ -89,7 +91,8 @@ function AlertQueue() {
       )}
       {!loading && !error && alerts.length === 0 && (
         <p style={messageStyle}>
-          No open alerts. PAR levels are met across all zones.
+          No open alerts. Acknowledged and dismissed alerts are not listed, so
+          check the table for current deficits.
         </p>
       )}
       {!loading && !error && alerts.length > 0 && (

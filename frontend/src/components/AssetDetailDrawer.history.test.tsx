@@ -166,7 +166,8 @@ describe('AssetDetailDrawer status history', () => {
     const view = renderDrawer()
     await screen.findByText('Actor: unit manager')
 
-    respond(() => new Promise(() => {}))
+    // Nothing for the second asset settles, so no update outlives the test.
+    vi.mocked(axios.get).mockImplementation(() => new Promise(() => {}))
     view.rerender(
       <AssetDetailDrawer
         asset={{ ...asset, id: 'other-asset', code: 'P-002' }}

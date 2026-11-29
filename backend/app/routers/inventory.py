@@ -190,15 +190,34 @@ def ensure_par_deficit_alerts(db: Session) -> None:
                 alert.status = "resolved"
                 changed = True
             continue
-        if any(status in {"open", "acknowledged", "dismissed"} for status in existing_statuses):
+        generated_title = "PAR deficit"
+        figures = {
+            "count": usable,
+            "par_count": row.par_count,
+            "severity": "high" if usable == 0 else "medium",
+            "message": (
+                f"Usable count ({usable}) is below PAR ({row.par_count}). "
+                f"{deficit} additional units recommended."
+            ),
+        }
+        validate_alert_text(generated_title, figures["message"], db)
+        if any(status in ACTIVE_PAR_ALERT_STATUSES for status in existing_statuses):
+            # An open alert follows the current figures. Acknowledged and
+            # dismissed alerts keep the figures that a person acted on.
+            for alert in db.scalars(
+                select(Alert).where(
+                    Alert.zone_id == row.zone_id,
+                    Alert.asset_type_id == row.asset_type_id,
+                    Alert.alert_type == "par_deficit",
+                    Alert.status == "open",
+                )
+            ):
+                if (alert.count, alert.par_count) != (usable, row.par_count):
+                    for field, value in figures.items():
+                        setattr(alert, field, value)
+                    changed = True
             continue
 
-        generated_title = "PAR deficit"
-        message = (
-            f"Usable count ({usable}) is below PAR ({row.par_count}). "
-            f"{deficit} additional units recommended."
-        )
-        validate_alert_text(generated_title, message, db)
         # A concurrent request may be creating this alert right now. The unique
         # index allows one active alert per pair, so the later insert is skipped.
         db.execute(
@@ -207,12 +226,9 @@ def ensure_par_deficit_alerts(db: Session) -> None:
                 alert_type="par_deficit",
                 zone_id=row.zone_id,
                 asset_type_id=row.asset_type_id,
-                count=usable,
-                par_count=row.par_count,
-                severity="high" if usable == 0 else "medium",
                 title=generated_title,
-                message=message,
                 status="open",
+                **figures,
             )
             .on_conflict_do_nothing()
         )
@@ -248,6 +264,7 @@ def get_inventory(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
                 "par_count": par,
                 "status": "ok" if usable >= par else "deficit",
                 "deficit_count": deficit,
+                "surplus_count": max(0, usable - par),
             }
         )
 
@@ -276,61 +293,62 @@ def redistribution_recommendations(
     expired = run_status_expiry_sweep(db)
     if expired:
         db.commit()
-    rows = _inventory_query(db, datetime.now(UTC))
+    now = datetime.now(UTC)
+    rows = _inventory_query(db, now)
     deficits = [row for row in rows if (row.usable_count or 0) < row.par_count]
     surpluses = sorted(
         (row for row in rows if (row.usable_count or 0) > row.par_count),
         key=lambda row: (-(row.usable_count - row.par_count), row.zone_name),
     )
-    recommendations: list[dict[str, Any]] = []
-    used_asset_ids: set[str] = set()
+    # Units each source can still give without falling below its own PAR.
     remaining_surplus = {
-        row.zone_id: max(0, (row.usable_count or 0) - row.par_count)
+        (row.zone_id, row.asset_type_id): row.usable_count - row.par_count
         for row in surpluses
     }
+    recommendations: list[dict[str, Any]] = []
+    used_asset_ids: list[Any] = []
     for deficit in deficits:
-        remaining = deficit.par_count - (deficit.usable_count or 0)
+        needed = deficit.par_count - (deficit.usable_count or 0)
         for surplus in surpluses:
-            if remaining_surplus[surplus.zone_id] <= 0:
-                continue
             if surplus.asset_type_id != deficit.asset_type_id:
                 continue
-            source_assets = db.scalars(
+            source = (surplus.zone_id, surplus.asset_type_id)
+            wanted = min(needed, remaining_surplus[source])
+            if wanted <= 0:
+                continue
+            # The same definition of usable as the inventory counts.
+            candidates = db.scalars(
                 select(Asset)
                 .where(
                     Asset.current_zone_id == surplus.zone_id,
                     Asset.asset_type_id == surplus.asset_type_id,
                     Asset.operational_status == "available",
-                    (Asset.status_stale_after > datetime.now(UTC))
+                    (Asset.status_stale_after > now)
                     | Asset.status_stale_after.is_(None),
+                    Asset.id.not_in(used_asset_ids),
                 )
                 .order_by(Asset.code)
+                .limit(wanted)
             ).all()
-            candidate = next(
-                (asset for asset in source_assets if str(asset.id) not in used_asset_ids),
-                None,
-            )
-            if candidate is None:
-                continue
-            used_asset_ids.add(str(candidate.id))
-            remaining_surplus[surplus.zone_id] -= 1
-            recommendations.append(
-                {
-                    "source_zone": surplus.zone_name,
-                    "destination_zone": deficit.zone_name,
-                    "asset_id": str(candidate.id),
-                    "asset_code": candidate.code,
-                    "asset_type": deficit.asset_type_name,
-                    "status": "draft",
-                    "requires_human_confirmation": True,
-                    "reason": "Usable supply exceeds the source PAR and the destination is below PAR.",
-                }
-            )
-            remaining -= 1
-            if remaining == 0:
-                break
-        if remaining == 0:
-            continue
+            for candidate in candidates:
+                used_asset_ids.append(candidate.id)
+                recommendations.append(
+                    {
+                        "source_zone": surplus.zone_name,
+                        "destination_zone": deficit.zone_name,
+                        "asset_id": str(candidate.id),
+                        "asset_code": candidate.code,
+                        "asset_type": deficit.asset_type_name,
+                        "status": "draft",
+                        "requires_human_confirmation": True,
+                        "reason": (
+                            "The source zone has a surplus of usable assets and "
+                            "the destination zone has a deficit."
+                        ),
+                    }
+                )
+            remaining_surplus[source] -= len(candidates)
+            needed -= len(candidates)
     return recommendations
 
 

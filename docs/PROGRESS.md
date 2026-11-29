@@ -73,3 +73,14 @@ Checkpoint commit before audit fixes: `a243626`
 - Removed an `act(...)` warning from the Sensor Health loading test.
 - Checked on Linux: npm test 30 passed; lint and build passed; confirm then expiry shown correctly in Chromium with a real backend; pytest 184 passed (UTC and Asia/Kolkata); proof script 8/8 twice.
 - Not verified: Windows.
+- Windows verification of C4: pytest 184 passed; npm test 30 passed; lint and build passed; proof script 8/8 at `451d68f` (record committed in `aecb2bc`). One `act(...)` warning appeared in a history test. Docker not verified.
+
+## C5, 2026-11-29
+- Fixed: recommendations offered at most one unit from each surplus zone to each deficit zone. They now cover the whole surplus without taking a source below PAR, tracked per zone and asset type.
+- Inventory rows include `surplus_count`. The page shows usable, in-use, maintenance and status-unknown counts, a surplus, deficit or at-PAR balance, an imbalance total, and the recommended transfer drafts from the API. It replaces a button that composed a transfer sentence without checking for a surplus.
+- Fixed: open PAR deficit alerts kept the figures from when they were raised. They now follow the current usable count; acknowledged and dismissed alerts keep theirs. The page loads alerts after the inventory request that updates them.
+- Fixed: the empty alert list claimed PAR was met in all zones, which is untrue when alerts are only acknowledged or dismissed.
+- Adjusted the history test that raised the `act(...)` warning on Windows; the warning did not reproduce on Linux.
+- Checked on Linux: pytest 197 passed (UTC and Asia/Kolkata); npm test 40 passed; lint and build passed; proof script 8/8 twice; `excess_inventory` scenario exit 0; concurrent inventory, reconcile and confirmation requests returned no errors; page checked in Chromium with a real backend.
+- Not verified: Windows.
+- Open: `POST /api/v1/inventory/redistributions` accepts any existing asset and zones, including a status-unknown asset or the same source and destination. The page does not create drafts.

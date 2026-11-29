@@ -6,23 +6,76 @@ type InventoryRow = {
   zone_name: string
   asset_type_name: string
   usable_count: number
+  in_use_count: number
+  maintenance_count: number
+  status_unknown_count: number
   par_count: number
-  status: 'ok' | 'deficit'
   deficit_count: number
+  surplus_count: number
+}
+
+type Transfer = {
+  source_zone: string
+  destination_zone: string
+  asset_id: string
+  asset_code: string
+  asset_type: string
+}
+
+const countColumns = [
+  ['usable_count', 'Usable'],
+  ['in_use_count', 'In use'],
+  ['maintenance_count', 'Maintenance'],
+  ['status_unknown_count', 'Status unknown'],
+  ['par_count', 'PAR'],
+] as const
+
+const headings = [
+  'Zone',
+  'Asset type',
+  ...countColumns.map(([, heading]) => heading),
+  'Balance',
+]
+
+function balance(row: InventoryRow) {
+  if (row.deficit_count > 0) {
+    return { text: `Deficit of ${row.deficit_count}`, color: 'var(--status-conflict)' }
+  }
+  if (row.surplus_count > 0) {
+    return { text: `Surplus of ${row.surplus_count}`, color: 'var(--accent)' }
+  }
+  return { text: 'At PAR', color: 'var(--status-usable)' }
+}
+
+// A total can look sufficient while one zone is short, so it is judged by zone.
+function overallBalance(rows: InventoryRow[]) {
+  const deficit = rows.some((row) => row.deficit_count > 0)
+  const surplus = rows.some((row) => row.surplus_count > 0)
+  if (deficit && surplus) return { text: 'Imbalance', color: 'var(--status-warn)' }
+  if (deficit) return { text: 'Deficit', color: 'var(--status-conflict)' }
+  if (surplus) return { text: 'Surplus', color: 'var(--accent)' }
+  return { text: 'At PAR', color: 'var(--status-usable)' }
+}
+
+// An unexpected body must not look like an empty result.
+function expectList<T>(data: unknown): T[] {
+  if (!Array.isArray(data)) throw new Error('Unexpected response')
+  return data as T[]
 }
 
 function InventoryPage() {
   const [rows, setRows] = useState<InventoryRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
-  const [recommendation, setRecommendation] = useState<InventoryRow | null>(null)
+  const [transfers, setTransfers] = useState<Transfer[] | null>(null)
+  const [transfersError, setTransfersError] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
     axios
       .get<InventoryRow[]>('/api/inventory', { signal: controller.signal })
       .then(({ data }) => {
-        setRows(Array.isArray(data) ? data : [])
+        setRows(expectList<InventoryRow>(data))
       })
       .catch(() => {
         if (!controller.signal.aborted) setError(true)
@@ -30,11 +83,23 @@ function InventoryPage() {
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false)
       })
+    axios
+      .get<Transfer[]>('/api/inventory/recommendations', {
+        signal: controller.signal,
+      })
+      .then(({ data }) => {
+        setTransfers(expectList<Transfer>(data))
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setTransfersError(true)
+      })
     return () => controller.abort()
   }, [])
 
-  const totalUsable = rows.reduce((sum, row) => sum + row.usable_count, 0)
-  const totalPar = rows.reduce((sum, row) => sum + row.par_count, 0)
+  const total = (field: (typeof countColumns)[number][0]) =>
+    rows.reduce((sum, row) => sum + row[field], 0)
+  const unitsInDeficit = rows.reduce((sum, row) => sum + row.deficit_count, 0)
+  const overall = overallBalance(rows)
 
   return (
     <section>
@@ -58,18 +123,15 @@ function InventoryPage() {
           <table style={tableStyle}>
             <thead>
               <tr>
-                <th style={headerCellStyle}>Zone</th>
-                <th style={headerCellStyle}>Asset Type</th>
-                <th style={headerCellStyle}>Usable</th>
-                <th style={headerCellStyle}>PAR</th>
-                <th style={headerCellStyle}>Status</th>
-                <th style={headerCellStyle}>Action</th>
+                {headings.map((heading) => (
+                  <th key={heading} style={headerCellStyle}>{heading}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {Array.from({ length: 5 }, (_, index) => (
                 <tr key={index} aria-hidden="true">
-                  <td colSpan={6} style={skeletonCellStyle}>
+                  <td colSpan={headings.length} style={skeletonCellStyle}>
                     <span style={skeletonBarStyle} />
                   </td>
                 </tr>
@@ -84,94 +146,101 @@ function InventoryPage() {
             <table style={tableStyle}>
               <thead>
                 <tr>
-                  <th scope="col" style={headerCellStyle}>Zone</th>
-                  <th scope="col" style={headerCellStyle}>Asset Type</th>
-                  <th scope="col" style={headerCellStyle}>Usable</th>
-                  <th scope="col" style={headerCellStyle}>PAR</th>
-                  <th scope="col" style={headerCellStyle}>Status</th>
-                  <th scope="col" style={headerCellStyle}>Action</th>
+                  {headings.map((heading) => (
+                    <th key={heading} scope="col" style={headerCellStyle}>
+                      {heading}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => {
-                  const deficit = row.usable_count < row.par_count
+                  const { text, color } = balance(row)
                   return (
                     <tr
                       key={`${row.zone_name}-${row.asset_type_name}`}
                       style={{
-                        background: deficit
-                          ? 'var(--accent-subtle)'
-                          : 'var(--surface-1)',
+                        background:
+                          row.deficit_count > 0
+                            ? 'var(--accent-subtle)'
+                            : 'var(--surface-1)',
                       }}
                     >
                       <td style={cellStyle}>{row.zone_name}</td>
                       <td style={cellStyle}>{row.asset_type_name}</td>
-                      <td style={cellStyle}>{row.usable_count}</td>
-                      <td style={cellStyle}>{row.par_count}</td>
-                      <td style={cellStyle}>
-                        <span
-                          style={{
-                            color: deficit
-                              ? 'var(--status-conflict)'
-                              : 'var(--status-usable)',
-                            fontWeight: 500,
-                          }}
-                        >
-                          {deficit ? 'Deficit' : 'OK'}
-                        </span>
-                      </td>
-                      <td style={cellStyle}>
-                        {deficit && (
-                          <button
-                            type="button"
-                            onClick={() => setRecommendation(row)}
-                            style={recommendButtonStyle}
-                          >
-                            Recommend transfer
-                          </button>
-                        )}
+                      {countColumns.map(([field]) => (
+                        <td key={field} style={cellStyle}>{row[field]}</td>
+                      ))}
+                      <td style={{ ...cellStyle, color, ...balanceStyle }}>
+                        {text}
                       </td>
                     </tr>
                   )
                 })}
                 <tr style={{ background: 'var(--surface-2)', fontWeight: 600 }}>
                   <td colSpan={2} style={cellStyle}>Total</td>
-                  <td style={cellStyle}>{totalUsable}</td>
-                  <td style={cellStyle}>{totalPar}</td>
-                  <td style={cellStyle}>
-                    <span
-                      style={{
-                        color:
-                          totalUsable < totalPar
-                            ? 'var(--status-conflict)'
-                            : 'var(--status-usable)',
-                        fontWeight: 600,
-                      }}
-                    >
-                      {totalUsable < totalPar ? 'Deficit' : 'OK'}
-                    </span>
+                  {countColumns.map(([field]) => (
+                    <td key={field} style={cellStyle}>{total(field)}</td>
+                  ))}
+                  <td style={{ ...cellStyle, color: overall.color, ...balanceStyle }}>
+                    {overall.text}
                   </td>
-                  <td style={cellStyle} />
                 </tr>
               </tbody>
             </table>
           </div>
           <p style={unconfirmedNoteStyle}>
-            Unconfirmed assets are excluded from usable counts.
+            Only assets with a current availability confirmation count as
+            usable, so no other asset counts toward a surplus. Zones without a
+            PAR level are not listed.
           </p>
-          {recommendation && (
-            <p role="status" style={recommendationStyle}>
-              Recommend transferring {recommendation.deficit_count}{' '}
-              {recommendation.asset_type_name}
-              {recommendation.deficit_count === 1 ? '' : 's'} to{' '}
-              {recommendation.zone_name} to meet PAR.
-            </p>
-          )}
+
+          <section aria-labelledby="transfers-heading" style={{ marginTop: 24 }}>
+            <h2 id="transfers-heading" style={subheadingStyle}>
+              Recommended transfers
+            </h2>
+            {transfersError ? (
+              <p role="alert" style={stateMessageStyle}>
+                Could not load recommended transfers. Reload the page to try
+                again.
+              </p>
+            ) : transfers === null ? (
+              <p role="status" style={stateMessageStyle}>
+                Loading recommended transfers…
+              </p>
+            ) : transfers.length === 0 ? (
+              <p style={stateMessageStyle}>
+                {unitsInDeficit === 0
+                  ? 'No recommended transfers: no zone has a deficit.'
+                  : 'No recommended transfers: no zone has a surplus of the asset type that is needed. The deficits above remain.'}
+              </p>
+            ) : (
+              <div style={recommendationStyle}>
+                <p style={{ margin: '0 0 8px' }}>
+                  Drafts only. Nothing is moved automatically; a person decides
+                  whether to act. These drafts cover {transfers.length} of{' '}
+                  {unitsInDeficit} units in deficit.
+                </p>
+                <ul style={{ margin: 0, paddingLeft: 20 }}>
+                  {transfers.map((transfer) => (
+                    <li key={transfer.asset_id} style={{ padding: '4px 0' }}>
+                      <strong>{transfer.asset_code}</strong> (
+                      {transfer.asset_type}): {transfer.source_zone} to{' '}
+                      {transfer.destination_zone} · Draft
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
         </>
       )}
-      <div style={{ marginTop: 24 }}>
-        <AlertQueue />
-      </div>
+      {/* Loading the inventory brings alerts up to date, so they load after it. */}
+      {!loading && (
+        <div style={{ marginTop: 24 }}>
+          <AlertQueue />
+        </div>
+      )}
     </section>
   )
 }
@@ -238,18 +307,16 @@ const stateMessageStyle = {
   color: 'var(--text-2)',
 } as const
 
-const recommendButtonStyle = {
-  minHeight: 44,
-  padding: '0 12px',
-  border: 0,
-  borderRadius: 'var(--radius-sm)',
-  background: 'var(--accent)',
-  color: 'var(--surface-1)',
-  fontFamily: 'var(--font-sans)',
-  fontSize: 13,
-  fontWeight: 500,
+const balanceStyle = {
+  fontWeight: 600,
   whiteSpace: 'nowrap',
-  cursor: 'pointer',
+} as const
+
+const subheadingStyle = {
+  margin: '0 0 12px',
+  color: 'var(--text-1)',
+  fontSize: 'var(--font-size-section-heading)',
+  fontWeight: 600,
 } as const
 
 const unconfirmedNoteStyle = {
@@ -260,9 +327,9 @@ const unconfirmedNoteStyle = {
 } as const
 
 const recommendationStyle = {
-  margin: '12px 0 0',
-  padding: 12,
-  borderRadius: 'var(--radius-sm)',
+  padding: 16,
+  border: '1px solid var(--border)',
+  borderRadius: 'var(--radius-md)',
   background: 'var(--surface-1)',
   color: 'var(--text-2)',
   fontSize: 14,
