@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import and_, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -198,8 +199,11 @@ def ensure_par_deficit_alerts(db: Session) -> None:
             f"{deficit} additional units recommended."
         )
         validate_alert_text(generated_title, message, db)
-        db.add(
-            Alert(
+        # A concurrent request may be creating this alert right now. The unique
+        # index allows one active alert per pair, so the later insert is skipped.
+        db.execute(
+            insert(Alert)
+            .values(
                 alert_type="par_deficit",
                 zone_id=row.zone_id,
                 asset_type_id=row.asset_type_id,
@@ -210,6 +214,7 @@ def ensure_par_deficit_alerts(db: Session) -> None:
                 message=message,
                 status="open",
             )
+            .on_conflict_do_nothing()
         )
         created = True
         alerts_by_pair.setdefault(key, []).append("open")
