@@ -84,3 +84,14 @@ Checkpoint commit before audit fixes: `a243626`
 - Checked on Linux: pytest 197 passed (UTC and Asia/Kolkata); npm test 40 passed; lint and build passed; proof script 8/8 twice; `excess_inventory` scenario exit 0; concurrent inventory, reconcile and confirmation requests returned no errors; page checked in Chromium with a real backend.
 - Not verified: Windows.
 - Open: `POST /api/v1/inventory/redistributions` accepts any existing asset and zones, including a status-unknown asset or the same source and destination. The page does not create drafts.
+- Windows verification of C5: pytest 197 passed; npm test 40 passed; lint and build passed; proof script 8/8 at `21805f3` (record committed in `49865d9`). Docker not verified.
+
+## Draft check and C6, 2026-11-30
+- Fixed: `POST /api/v1/inventory/redistributions` refuses the same source and destination (422), a blank creator (422), an asset not recorded in the source zone (409), and an asset without a current `available` status (409). Confirmation repeats the zone and status checks, so a draft that no longer holds stays a draft. A draft does not have to match a recommendation or keep the source at PAR.
+- C6: every request except `GET`, `HEAD` and `OPTIONS` needs `Authorization: Bearer <FLOORTRACK_API_TOKEN>`. This covers the four TRD write endpoints, the admin sweep and the other 13 write routes, including `/events/ingest-and-fuse`, which would otherwise bypass the camera and BLE check. Missing or wrong token returns 401 before the body is read. With no token configured, all writes are refused.
+- Simulators and `confirm_assets.py` read the token from the environment, then `backend/.env`. The proof script and tests use their own. The web page asks for it and keeps it for the browser tab only.
+- Prototype-level only: one shared token, no user identity (actor names are self-declared), no roles or expiry, no transport encryption. Reads are open.
+- Fixed: simulator and seed demand events used the local date while the forecast counts in UTC, so `shortage_surge` failed between 00:00 and 05:30 IST. Both now use the UTC date.
+- Changed: a failed alert action now says that the update failed and keeps the list, instead of reporting a loading error.
+- Checked on Linux with PostgreSQL 16: pytest 260 passed (UTC and Asia/Kolkata); npm test 56 passed; lint and build passed; proof script 8/8 twice, including 18 write routes refusing a missing and a wrong token; all 11 scenarios exit 0 against a live backend; page checked in Chromium through the Vite preview proxy.
+- Not verified: Windows, Docker (including the nginx proxy).

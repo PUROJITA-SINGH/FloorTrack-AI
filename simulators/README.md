@@ -6,6 +6,10 @@ with `GET /api/v1/simulator/topology`, posts positive sensor/demand events only
 to public API endpoints, and checks its result against the recorded expectation.
 No simulator opens the database or calls the operational-status endpoint.
 
+The API refuses every write without the shared token (prototype-level only).
+The simulators read `FLOORTRACK_API_TOKEN` from the environment, then from
+`backend/.env`; see "Write Access" in the root README.
+
 Start the API first, then run a scenario:
 
 ```powershell

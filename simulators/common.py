@@ -7,9 +7,33 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from dotenv import dotenv_values
 
 SIMULATORS_DIR = Path(__file__).resolve().parent
+ENV_FILE = SIMULATORS_DIR.parent / "backend" / ".env"
 API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000").rstrip("/")
+
+
+def api_token() -> str:
+    """The backend's shared token: the environment first, then backend/.env."""
+    token = os.getenv("FLOORTRACK_API_TOKEN", "").strip()
+    if token:
+        return token
+    return (dotenv_values(ENV_FILE).get("FLOORTRACK_API_TOKEN") or "").strip()
+
+
+def auth_headers() -> dict[str, str]:
+    token = api_token()
+    return {"Authorization": f"Bearer {token}"} if token else {}
+
+
+def raise_for_write(response: httpx.Response) -> None:
+    if response.status_code == 401:
+        raise RuntimeError(
+            "HTTP 401: set FLOORTRACK_API_TOKEN to the backend's token, "
+            "in the environment or in backend/.env"
+        )
+    response.raise_for_status()
 
 
 def load_scenario(component: str, name: str) -> dict[str, Any]:
@@ -72,6 +96,11 @@ def event_timestamp(value: str | None = None) -> str:
     return value
 
 
+def utc_today() -> str:
+    """Today's date as the forecast counts it, not the local date."""
+    return datetime.now(UTC).date().isoformat()
+
+
 def scenario_timestamp(item: dict[str, Any]) -> str:
     return event_timestamp(item.get("timestamp"))
 
@@ -83,7 +112,7 @@ def post_payload(
     payload: dict[str, Any],
 ) -> dict[str, Any]:
     response = client.post(f"{base_url}{path}", json=payload)
-    response.raise_for_status()
+    raise_for_write(response)
     body = response.json()
     print(f"{path}: HTTP {response.status_code} {body}")
     return body

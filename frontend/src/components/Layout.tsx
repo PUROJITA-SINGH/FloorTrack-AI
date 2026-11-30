@@ -1,5 +1,6 @@
 import { Activity, List, Map as MapIcon, TrendingUp } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
+import AccessToken from './AccessToken'
 
 const navigationItems = [
   { label: 'Map', path: '/', Icon: MapIcon, end: true },
@@ -25,6 +26,8 @@ function Layout() {
           height: 60,
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
           padding: '0 24px',
           borderBottom: '1px solid var(--border)',
           background: 'var(--surface-1)',
@@ -33,6 +36,7 @@ function Layout() {
         <span style={{ color: 'var(--accent)', fontSize: 20, fontWeight: 600 }}>
           FloorTrack AI
         </span>
+        <AccessToken />
       </header>
 
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>

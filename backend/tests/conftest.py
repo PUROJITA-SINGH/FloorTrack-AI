@@ -26,11 +26,30 @@ if test_database.get_backend_name() != "postgresql" or test_database.database !=
     )
 
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+# Takes priority over backend/.env, which is loaded with override=False.
+TEST_API_TOKEN = "floortrack-test-token"
+os.environ["FLOORTRACK_API_TOKEN"] = TEST_API_TOKEN
 
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 
 from app.database import engine
+
+
+@pytest.fixture(autouse=True)
+def authorised_test_clients(monkeypatch):
+    """Test clients send the write token; test_write_token.py removes it."""
+    import app.config
+
+    monkeypatch.setattr(app.config, "API_TOKEN", TEST_API_TOKEN, raising=False)
+    original_init = TestClient.__init__
+
+    def init_with_token(self, *args, **kwargs):
+        original_init(self, *args, **kwargs)
+        self.headers["Authorization"] = f"Bearer {TEST_API_TOKEN}"
+
+    monkeypatch.setattr(TestClient, "__init__", init_with_token)
 
 
 @pytest.fixture(autouse=True)

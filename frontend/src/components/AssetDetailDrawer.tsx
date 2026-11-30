@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { changeErrorMessage, postChange } from '../auth'
 import StatusHistory from './StatusHistory'
 
 type Alert = {
@@ -250,9 +251,11 @@ function AssetDetailDrawer({ asset, onClose }: AssetDetailDrawerProps) {
       if (event.key === 'Escape') onClose()
     }
     const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target
       if (
-        event.target instanceof Node &&
-        !drawerRef.current?.contains(event.target)
+        target instanceof Node &&
+        !drawerRef.current?.contains(target) &&
+        !(target instanceof Element && target.closest('[data-keeps-panel-open]'))
       ) {
         onClose()
       }
@@ -315,7 +318,7 @@ function AssetDetailDrawer({ asset, onClose }: AssetDetailDrawerProps) {
     const actor = import.meta.env.VITE_DEMO_ACTOR || 'demo_operator'
     const reason = 'Confirmed from asset detail drawer'
     try {
-      const { data } = await axios.post(
+      const { data } = await postChange(
         `/api/assets/${encodeURIComponent(currentAsset.id)}/operational-status`,
         {
           status: 'available',
@@ -334,8 +337,10 @@ function AssetDetailDrawer({ asset, onClose }: AssetDetailDrawerProps) {
         status_reason: reason,
       })
       setRefreshRequest((request) => request + 1)
-    } catch {
-      setConfirmationError('Could not confirm status. Try again.')
+    } catch (error) {
+      setConfirmationError(
+        changeErrorMessage(error, 'Could not confirm status. Try again.'),
+      )
     } finally {
       setConfirming(false)
     }

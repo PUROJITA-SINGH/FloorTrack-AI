@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -15,10 +14,13 @@ from simulators.ble.simulator import run as run_ble
 from simulators.camera.simulator import run as run_camera
 from simulators.common import (
     API_BASE_URL,
+    auth_headers,
     find_asset,
     find_named,
     get_topology,
     load_scenario_definitions,
+    raise_for_write,
+    utc_today,
 )
 from simulators.heartbeat.simulator import run as run_heartbeat
 
@@ -46,7 +48,7 @@ def _post_json(
     params: dict[str, str] | None = None,
 ) -> Any:
     response = client.post(f"{base_url}{path}", json=payload, params=params)
-    response.raise_for_status()
+    raise_for_write(response)
     result = response.json()
     print(f"{path}: HTTP {response.status_code} {result}")
     return result
@@ -100,7 +102,7 @@ def run_scenario(
     definition = definitions[scenario_name]
     expected = definition["expected"]
 
-    with httpx.Client(timeout=30.0) as client:
+    with httpx.Client(timeout=30.0, headers=auth_headers()) as client:
         topology = get_topology(client, base_url)
         camera_config = definition.get("camera", {"enabled": False})
         ble_config = definition.get("ble", {"enabled": False})
@@ -165,7 +167,7 @@ def run_scenario(
                         "zone_id": zone["id"],
                         "asset_type_id": asset_detail["asset_type_id"],
                         "demand_count": additional_demand,
-                        "event_date": date.today().isoformat(),
+                        "event_date": utc_today(),
                     },
                 )
             forecast = _get_json(

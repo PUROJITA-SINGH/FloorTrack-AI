@@ -1,14 +1,16 @@
 from contextlib import asynccontextmanager
 import asyncio
+import logging
 import os
 from collections.abc import AsyncIterator
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app import config
+from app.auth import WriteTokenMiddleware, document_write_token
 from app.database import initialize_database
 from app.routers.assets import router as assets_router
 from app.routers.alerts import router as alerts_router
@@ -30,6 +32,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     from scripts.seed import seed_database
 
     seed_database()
+    if not config.API_TOKEN:
+        logging.getLogger("uvicorn.error").warning(
+            "FLOORTRACK_API_TOKEN is not set: every request that changes data "
+            "will be refused with 401."
+        )
     stop = asyncio.Event()
     sweeper = asyncio.create_task(
         run_status_sweep_loop(config.STATUS_SWEEP_INTERVAL_SECONDS, stop)
@@ -49,6 +56,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Added first, so CORS wraps it and a browser can read the 401 response.
+app.add_middleware(WriteTokenMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:5173").split(","),
@@ -80,3 +89,12 @@ app.include_router(integrations_router, prefix="/api/v1")
 app.include_router(simulator_router, prefix="/api/v1/simulator")
 app.include_router(zones_router, prefix="/api/v1")
 app.include_router(assets_router, prefix="/api/v1/assets")
+
+_build_openapi = app.openapi
+
+
+def _openapi_with_write_token() -> dict[str, Any]:
+    return document_write_token(_build_openapi())
+
+
+app.openapi = _openapi_with_write_token

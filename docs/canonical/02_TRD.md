@@ -71,6 +71,7 @@ Valid sources are `user` and `workflow_adapter`; `bulk_import`, `sensor`, `simul
 - Resolved manual missing status: not permitted in the MVP; missing must remain a known limit rather than a sensor-inferred or manually written status.
 - Resolved concurrent status updates: last-write-wins, with every successful write retained in `asset_status_history`.
 - Resolved prototype authentication: a shared token is used at the prototype level.
+- Every request except `GET`, `HEAD` and `OPTIONS` sends `Authorization: Bearer <FLOORTRACK_API_TOKEN>`; a missing or wrong token, or no configured token, returns 401. The token identifies no user and is not production authentication.
 - Resolved retention: periods are documented but no automated deletion job is implemented.
 
 ## 6. Forecasting

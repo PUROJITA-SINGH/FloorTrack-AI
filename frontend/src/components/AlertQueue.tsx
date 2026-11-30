@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useEffect, useState } from 'react'
+import { changeErrorMessage, postChange } from '../auth'
 
 type AlertItem = {
   id: string
@@ -16,6 +17,7 @@ function AlertQueue() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [busyAlertId, setBusyAlertId] = useState<string | null>(null)
+  const [changeError, setChangeError] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -44,31 +46,33 @@ function AlertQueue() {
     }
   }, [])
 
-  const acknowledge = async (alertId: string) => {
+  const changeAlert = async (
+    alertId: string,
+    action: 'acknowledge' | 'dismiss',
+    body?: { actor: string },
+  ) => {
     setBusyAlertId(alertId)
+    setChangeError('')
     try {
-      await axios.post(`/api/alerts/${encodeURIComponent(alertId)}/acknowledge`, {
-        actor: 'demo_admin',
-      })
+      await postChange(
+        `/api/alerts/${encodeURIComponent(alertId)}/${action}`,
+        body,
+      )
       setAlerts((current) => current.filter((alert) => alert.id !== alertId))
-    } catch {
-      setError(true)
+    } catch (error) {
+      // The list is still correct, so it stays on screen.
+      setChangeError(
+        changeErrorMessage(error, 'Could not update the alert. Try again.'),
+      )
     } finally {
       setBusyAlertId(null)
     }
   }
 
-  const dismiss = async (alertId: string) => {
-    setBusyAlertId(alertId)
-    try {
-      await axios.post(`/api/alerts/${encodeURIComponent(alertId)}/dismiss`)
-      setAlerts((current) => current.filter((alert) => alert.id !== alertId))
-    } catch {
-      setError(true)
-    } finally {
-      setBusyAlertId(null)
-    }
-  }
+  const acknowledge = (alertId: string) =>
+    changeAlert(alertId, 'acknowledge', { actor: 'demo_admin' })
+
+  const dismiss = (alertId: string) => changeAlert(alertId, 'dismiss')
 
   return (
     <section aria-label="Open alerts">
@@ -87,6 +91,11 @@ function AlertQueue() {
       {!loading && error && (
         <p role="alert" style={messageStyle}>
           Could not load alerts. Check connection and try again.
+        </p>
+      )}
+      {changeError && (
+        <p role="alert" style={{ ...messageStyle, marginBottom: 12 }}>
+          {changeError}
         </p>
       )}
       {!loading && !error && alerts.length === 0 && (

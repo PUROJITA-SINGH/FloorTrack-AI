@@ -1,11 +1,22 @@
 import os
 import sys
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import httpx
+from dotenv import dotenv_values
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000").rstrip("/")
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+
+
+def auth_headers() -> dict[str, str]:
+    """The backend's shared token: the environment first, then backend/.env."""
+    token = os.getenv("FLOORTRACK_API_TOKEN") or dotenv_values(ENV_FILE).get(
+        "FLOORTRACK_API_TOKEN"
+    )
+    return {"Authorization": f"Bearer {token.strip()}"} if token else {}
 
 
 def get_assets(client: httpx.Client, base_url: str) -> list[Mapping[str, Any]]:
@@ -59,7 +70,7 @@ def confirm_assets(client: httpx.Client, base_url: str) -> int:
 
 def main() -> int:
     try:
-        with httpx.Client(timeout=30.0) as client:
+        with httpx.Client(timeout=30.0, headers=auth_headers()) as client:
             failures = confirm_assets(client, API_BASE_URL)
     except (httpx.HTTPError, ValueError) as error:
         print(f"Failed to read assets: {error}", file=sys.stderr)

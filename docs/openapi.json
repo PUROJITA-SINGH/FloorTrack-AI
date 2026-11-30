@@ -71,8 +71,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/events/camera": {
@@ -122,8 +130,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/events/ingest-and-fuse": {
@@ -165,8 +181,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/events/demand": {
@@ -208,8 +232,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/events/{event_id}": {
@@ -398,8 +430,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/sensors": {
@@ -471,8 +511,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/alerts": {
@@ -567,8 +615,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/alerts/reconcile": {
@@ -592,8 +648,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/alerts/{alert_id}/confirm": {
@@ -647,8 +711,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/alerts/{alert_id}/acknowledge": {
@@ -702,8 +774,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/alerts/{alert_id}/dismiss": {
@@ -749,8 +829,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/admin/status-sweep": {
@@ -801,8 +889,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/inventory": {
@@ -896,8 +992,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/inventory/redistributions/{draft_id}/confirm": {
@@ -950,8 +1054,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/webhooks/{channel}": {
@@ -1004,8 +1116,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/cmms/work-orders": {
@@ -1047,8 +1167,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/cmms/work-orders/{draft_id}/confirm": {
@@ -1104,8 +1232,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     },
     "/api/v1/simulator/topology": {
@@ -1427,8 +1563,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong access token"
           }
-        }
+        },
+        "security": [
+          {
+            "sharedToken": []
+          }
+        ]
       }
     }
   },
@@ -2310,6 +2454,13 @@
           "created_by"
         ],
         "title": "WorkOrderDraftPayload"
+      }
+    },
+    "securitySchemes": {
+      "sharedToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Prototype-level shared token (FLOORTRACK_API_TOKEN). Not production authentication."
       }
     }
   }

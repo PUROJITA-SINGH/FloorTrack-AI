@@ -153,6 +153,28 @@ This automatically:
 - **Interactive Swagger Docs:** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 - **OpenAPI 3.1 Specification:** [http://127.0.0.1:8000/openapi.json](http://127.0.0.1:8000/openapi.json)
 
+### Write Access (shared token, prototype-level only)
+Every request that changes data (every method except `GET`, `HEAD` and `OPTIONS`) must send `Authorization: Bearer <token>`. A missing or wrong token returns `401`. Reading needs no token.
+
+This is **not production authentication**. One token is shared by everyone, it identifies nobody (the actor name in a request is whatever the caller typed), it has no roles or expiry, and it travels in clear text over HTTP. Use it only for the local prototype.
+
+Choose a token once and add it to `backend/.env` (never commit that file):
+```powershell
+# Windows
+$token = .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(24))"
+Add-Content backend\.env "`nFLOORTRACK_API_TOKEN=$token"
+```
+```bash
+# Linux / macOS
+printf '\nFLOORTRACK_API_TOKEN=%s\n' "$(python3 -c 'import secrets; print(secrets.token_hex(24))')" >> backend/.env
+```
+Restart the backend after changing it. While no token is set, the backend refuses every change.
+
+- **Web page:** paste the token into **Access token for changes** at the top of the page. It is kept for that browser tab only and is not built into the application.
+- **Simulators and `backend/scripts/confirm_assets.py`:** they read the `FLOORTRACK_API_TOKEN` environment variable, then `backend/.env`.
+- **Docker Compose:** set `FLOORTRACK_API_TOKEN` in the root `.env`, or in the shell before `docker compose up`. To run simulators against the containers, set the same value in that shell or in `backend/.env`.
+- **Tests and `scripts/prove_clean_rebuild.py`:** no setup needed; each uses its own token.
+
 ---
 
 ## 4. Running Tests

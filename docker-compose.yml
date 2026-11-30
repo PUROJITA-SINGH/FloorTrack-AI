@@ -27,6 +27,8 @@ services:
       DATABASE_URL: postgresql+psycopg://floortrack:floortrack@db:5432/floortrack
       CONFIRMATION_WINDOW_HOURS: ${CONFIRMATION_WINDOW_HOURS:-24}
       STATUS_SWEEP_INTERVAL_SECONDS: ${STATUS_SWEEP_INTERVAL_SECONDS:-60}
+      # Empty by default: the stack starts, but refuses every change.
+      FLOORTRACK_API_TOKEN: ${FLOORTRACK_API_TOKEN:-}
       CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-5173}
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"

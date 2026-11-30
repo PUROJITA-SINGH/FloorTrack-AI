@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import UTC, datetime, timedelta
 import os
 from pathlib import Path
 import sys
@@ -167,7 +167,7 @@ def seed_database(*, reset: bool = False) -> None:
         )
 
         demand_zones = ("Ward A", "Ward B", "Corridor 1", "Storage", "Maintenance", "Nurse Station")
-        today = date.today()
+        today = datetime.now(UTC).date()  # the forecast counts in UTC
         session.add_all(
             [
                 DemandEvent(

@@ -1,8 +1,10 @@
 """Gate B2: rebuild the proof database from nothing and verify it through the API.
 
 Steps: reset floortrack_proof -> Alembic head -> seed -> start a private backend
--> confirm availability through the real endpoint -> run the eight B2 scenarios
--> write a record to results/.
+-> check that writes need the shared token -> confirm availability through the
+real endpoint -> run the eight B2 scenarios -> write a record to results/.
+
+The private backend gets a new random token on every run, so no setup is needed.
 
 Run from the repository root with the project virtual environment:
 
@@ -18,6 +20,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import secrets
 import socket
 import subprocess
 import sys
@@ -145,6 +149,7 @@ def child_environment(url: URL) -> dict[str, str]:
     # Takes priority over backend/.env, which is loaded with override=False.
     env["DATABASE_URL"] = url.render_as_string(hide_password=False)
     env["CONFIRMATION_WINDOW_HOURS"] = "24"
+    env["FLOORTRACK_API_TOKEN"] = secrets.token_urlsafe(32)
     env.pop("ALLOW_SEED", None)
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUNBUFFERED"] = "1"
@@ -286,9 +291,14 @@ class Backend:
 
 
 class Api:
-    def __init__(self, base_url: str) -> None:
+    def __init__(self, base_url: str, token: str) -> None:
         self.base_url = base_url
-        self.client = httpx.Client(base_url=base_url, timeout=30, trust_env=False)
+        self.client = httpx.Client(
+            base_url=base_url,
+            timeout=30,
+            trust_env=False,
+            headers={"Authorization": f"Bearer {token}"},
+        )
 
     def get(self, path: str, **params: str) -> Any:
         response = self.client.get(f"/api/v1{path}", params=params or None)
@@ -357,7 +367,7 @@ class Api:
 
 
 # --------------------------------------------------------------------------
-# Seed and confirmation checks
+# Seed, token and confirmation checks
 # --------------------------------------------------------------------------
 
 
@@ -385,6 +395,36 @@ def verify_seed(api: Api, url: URL) -> str:
         check_equal(asset["zone"], None, f"{code} zone")
         check_equal(api.status_history(code), [], f"{code} status history")
     return f"{len(assets)} assets, all status_unknown, none confirmed"
+
+
+def verify_write_token(api: Api) -> str:
+    """Every write route of the running backend refuses a missing or wrong token."""
+    response = httpx.get(f"{api.base_url}/openapi.json", timeout=30, trust_env=False)
+    check_equal(response.status_code, 200, "OpenAPI document status")
+    writes = [
+        (method.upper(), path)
+        for path, operations in response.json()["paths"].items()
+        for method in operations
+        if method not in {"get", "head", "options"}
+    ]
+    required = {
+        "/api/v1/events/camera",
+        "/api/v1/events/ble",
+        "/api/v1/sensors/{sensor_id}/heartbeat",
+        "/api/v1/assets/{asset_id}/operational-status",
+        "/api/v1/admin/status-sweep",
+    }
+    check_equal(required - {path for _, path in writes}, set(), "routes not found")
+    with httpx.Client(base_url=api.base_url, timeout=30, trust_env=False) as client:
+        for method, path in writes:
+            url = re.sub(r"\{[^}]+\}", str(uuid.uuid4()), path)
+            for label, headers in (
+                ("no token", {}),
+                ("wrong token", {"Authorization": "Bearer wrong-token"}),
+            ):
+                refused = client.request(method, url, headers=headers, json={})
+                check_equal(refused.status_code, 401, f"{method} {path} with {label}")
+    return f"{len(writes)} write routes refused a missing and a wrong token"
 
 
 def confirm_availability(api: Api) -> str:
@@ -688,13 +728,14 @@ def main() -> int:
         def start_backend() -> str:
             nonlocal backend, api
             backend = Backend(env)
-            api = Api(backend.wait_until_healthy())
+            api = Api(backend.wait_until_healthy(), env["FLOORTRACK_API_TOKEN"])
             return f"healthy at {api.base_url}"
 
         setup_ok = (
             setup_ok
             and recorder.run("start backend", start_backend)
             and recorder.run("verify seed", lambda: verify_seed(api, url))
+            and recorder.run("write token", lambda: verify_write_token(api))
             and recorder.run(
                 "confirm availability", lambda: confirm_availability(api)
             )

@@ -9,8 +9,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import httpx
 
-from simulators.common import API_BASE_URL, find_named, get_topology, load_scenario, post_payload
-from simulators.common import event_timestamp
+from simulators.common import (
+    API_BASE_URL,
+    auth_headers,
+    event_timestamp,
+    find_named,
+    get_topology,
+    load_scenario,
+    post_payload,
+)
 
 
 def run(
@@ -32,7 +39,7 @@ def run(
     if scenario["sensor_type"] not in {"camera", "gateway"}:
         raise ValueError("sensor_type must be 'camera' or 'gateway'")
 
-    with httpx.Client(timeout=15.0) as client:
+    with httpx.Client(timeout=15.0, headers=auth_headers()) as client:
         topology = get_topology(client, base_url)
         collection = "cameras" if scenario["sensor_type"] == "camera" else "gateways"
         sensor = find_named(topology, collection, scenario["sensor_name"])

@@ -12,6 +12,7 @@ import httpx
 
 from simulators.common import (
     API_BASE_URL,
+    auth_headers,
     find_asset,
     find_named,
     get_topology,
@@ -33,7 +34,7 @@ def run(
     if delay < 0:
         raise ValueError("delay must be zero or greater")
 
-    with httpx.Client(timeout=15.0) as client:
+    with httpx.Client(timeout=15.0, headers=auth_headers()) as client:
         topology = get_topology(client, base_url)
         camera = find_named(topology, "cameras", scenario["camera_name"])
         asset_code = scenario.get("asset_code")

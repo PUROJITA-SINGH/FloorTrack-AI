@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import re
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -110,13 +111,16 @@ def validate_alert_text(title: str, message: str, db: Session | None = None) -> 
         raise ValueError("Alert text must not contain an individual's name")
 
 
-def _inventory_query(db: Session, now: datetime) -> list[Any]:
-    usable_count = func.count(Asset.id).filter(
-        and_(
-            Asset.operational_status == "available",
-            (Asset.status_stale_after > now) | (Asset.status_stale_after.is_(None)),
-        )
+def _usable(now: datetime) -> Any:
+    """The one definition of a usable asset: available and not expired."""
+    return and_(
+        Asset.operational_status == "available",
+        (Asset.status_stale_after > now) | (Asset.status_stale_after.is_(None)),
     )
+
+
+def _inventory_query(db: Session, now: datetime) -> list[Any]:
+    usable_count = func.count(Asset.id).filter(_usable(now))
     in_use_count = func.count(Asset.id).filter(
         Asset.operational_status == "in_use",
         (Asset.status_stale_after > now) | Asset.status_stale_after.is_(None),
@@ -316,15 +320,12 @@ def redistribution_recommendations(
             wanted = min(needed, remaining_surplus[source])
             if wanted <= 0:
                 continue
-            # The same definition of usable as the inventory counts.
             candidates = db.scalars(
                 select(Asset)
                 .where(
                     Asset.current_zone_id == surplus.zone_id,
                     Asset.asset_type_id == surplus.asset_type_id,
-                    Asset.operational_status == "available",
-                    (Asset.status_stale_after > now)
-                    | Asset.status_stale_after.is_(None),
+                    _usable(now),
                     Asset.id.not_in(used_asset_ids),
                 )
                 .order_by(Asset.code)
@@ -352,26 +353,58 @@ def redistribution_recommendations(
     return recommendations
 
 
+def _check_transfer(
+    db: Session,
+    source_zone_id: UUID,
+    destination_zone_id: UUID,
+    asset_id: UUID,
+) -> None:
+    """Refuse a transfer that the current records do not support."""
+    asset = db.get(Asset, asset_id)
+    if (
+        db.get(Zone, source_zone_id) is None
+        or db.get(Zone, destination_zone_id) is None
+        or asset is None
+    ):
+        raise HTTPException(
+            status_code=404,
+            detail="Draft source, destination, or asset not found",
+        )
+    if source_zone_id == destination_zone_id:
+        raise HTTPException(
+            status_code=422,
+            detail="Source and destination must be different zones",
+        )
+    if asset.current_zone_id != source_zone_id:
+        raise HTTPException(
+            status_code=409,
+            detail="The asset is not recorded in the source zone",
+        )
+    usable = db.scalar(
+        select(Asset.id).where(Asset.id == asset_id, _usable(datetime.now(UTC)))
+    )
+    if usable is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Only an asset with a current 'available' status can be transferred",
+        )
+
+
 @router.post("/redistributions")
 def create_redistribution_draft(
     payload: RedistributionDraftPayload,
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    from uuid import UUID
-
     actor = payload.created_by.strip()
+    if not actor:
+        raise HTTPException(status_code=422, detail="created_by is required")
     try:
         source_zone_id = UUID(payload.source_zone_id)
         destination_zone_id = UUID(payload.destination_zone_id)
         asset_id = UUID(payload.asset_id)
     except ValueError as error:
         raise HTTPException(status_code=422, detail="Draft IDs must be valid UUIDs") from error
-    if (
-        db.get(Zone, source_zone_id) is None
-        or db.get(Zone, destination_zone_id) is None
-        or db.get(Asset, asset_id) is None
-    ):
-        raise HTTPException(status_code=404, detail="Draft source, destination, or asset not found")
+    _check_transfer(db, source_zone_id, destination_zone_id, asset_id)
     draft_payload = {
         "source_zone_id": str(source_zone_id),
         "destination_zone_id": str(destination_zone_id),
@@ -398,10 +431,6 @@ def confirm_redistribution_draft(
     payload: DraftConfirmation,
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    from uuid import UUID
-
-    from fastapi import HTTPException
-
     try:
         draft_uuid = UUID(draft_id)
     except ValueError as error:
@@ -414,6 +443,14 @@ def confirm_redistribution_draft(
         raise HTTPException(status_code=422, detail="actor is required")
     if draft.status != "draft":
         raise HTTPException(status_code=409, detail="Draft is no longer pending")
+    # The asset may have changed since the draft was written.
+    _check_transfer(
+        db,
+        *(
+            UUID(draft.payload[field])
+            for field in ("source_zone_id", "destination_zone_id", "asset_id")
+        ),
+    )
     draft.status = "confirmed"
     db.add(
         AuditLog(

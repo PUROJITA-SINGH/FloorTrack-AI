@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useEffect, useRef, useState } from 'react'
+import { changeErrorMessage, postChange } from '../auth'
 import AssetSearch, { type SearchAsset } from '../components/AssetSearch'
 import AssetDetailDrawer, {
   type ConfidenceBreakdown,
@@ -187,10 +188,15 @@ function MapPage() {
     setFusionRunning(true)
     setFusionError(null)
     try {
-      await axios.post('/api/v1/fusion/run')
+      await postChange('/api/v1/fusion/run')
       await loadMapData()
-    } catch {
-      setFusionError('Could not run fusion. Check connection and try again.')
+    } catch (error) {
+      setFusionError(
+        changeErrorMessage(
+          error,
+          'Could not run fusion. Check connection and try again.',
+        ),
+      )
     } finally {
       setFusionRunning(false)
     }

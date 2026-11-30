@@ -20,3 +20,11 @@ STATUS_SWEEP_INTERVAL_SECONDS = float(os.getenv("STATUS_SWEEP_INTERVAL_SECONDS",
 
 if not STATUS_SWEEP_INTERVAL_SECONDS > 0:
     raise ValueError("STATUS_SWEEP_INTERVAL_SECONDS must be greater than zero")
+
+# Prototype-level shared token. Empty means that no change is accepted.
+API_TOKEN = os.getenv("FLOORTRACK_API_TOKEN", "").strip()
+
+if not all("!" <= character <= "~" for character in API_TOKEN):
+    raise ValueError(
+        "FLOORTRACK_API_TOKEN may contain only visible ASCII characters, no spaces"
+    )

@@ -23,6 +23,9 @@ npm install
 cd ..
 ```
 
+### 1.3 Access token (needed for every change)
+Set `FLOORTRACK_API_TOKEN` in `backend/.env` as described under "Write Access" in the README. Before clicking **Run fusion**, **Confirm available** or an alert button, paste the same token into **Access token for changes** at the top of the page. This is prototype-level protection only.
+
 ---
 
 ## 2. Starting the Application (One-Command Run)
