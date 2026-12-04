@@ -1,14 +1,18 @@
-"""FloorTrack AI — Unified One-Command Development Runner.
+"""Local development launcher for FloorTrack AI.
 
-Starts both the FastAPI backend and the Vite frontend dev server concurrently.
-Usage:
-    python run.py
+Starts the FastAPI backend and Vite frontend. The backend reads PostgreSQL
+configuration and the write token from backend/.env (or its documented
+configuration defaults). Startup applies migrations and seeds if needed; it
+does not drop or reset the configured database.
+
+Usage from the repository root:
+    .venv\\Scripts\\python.exe run.py   (Windows PowerShell)
+    python run.py                       (Linux/macOS)
 """
 
 from __future__ import annotations
 
 import os
-import signal
 import subprocess
 import sys
 import time
@@ -24,23 +28,31 @@ if not VENV_PYTHON.exists():
 
 def main() -> None:
     print("=" * 60)
-    print("   FloorTrack AI — Hospital Asset Intelligence Prototype")
+    print("   FloorTrack AI - Hospital Asset Intelligence Prototype")
     print("=" * 60)
     print(f"Project root: {ROOT_DIR}")
     print(f"Python interpreter: {VENV_PYTHON}")
 
-    # Step 1: Ensure database initialized and seeded
-    print("\n[1/3] Initializing and seeding local SQLite database...")
+    # Apply pending migrations; seed only when the configured database is empty.
+    # This is not a database reset. The application lifespan repeats these
+    # idempotent startup operations when Uvicorn launches.
+    print("\n[1/3] Applying PostgreSQL migrations and checking seed data...")
     env = os.environ.copy()
     env["PYTHONPATH"] = str(BACKEND_DIR)
     subprocess.run(
-        [str(VENV_PYTHON), "-c", "from app.database import initialize_database; from scripts.seed import seed_database; initialize_database(); seed_database()"],
+        [
+            str(VENV_PYTHON),
+            "-c",
+            "from app.database import initialize_database; "
+            "from scripts.seed import seed_database; "
+            "initialize_database(); seed_database()",
+        ],
         cwd=str(BACKEND_DIR),
         env=env,
         check=True,
     )
 
-    # Step 2: Launch FastAPI backend
+    # Launch the FastAPI backend.
     print("\n[2/3] Launching FastAPI backend on http://127.0.0.1:8000...")
     backend_proc = subprocess.Popen(
         [
@@ -57,7 +69,7 @@ def main() -> None:
         env=env,
     )
 
-    # Step 3: Launch Vite frontend
+    # Launch the Vite frontend.
     print("\n[3/3] Launching Vite frontend on http://localhost:5173...")
     npm_cmd = "npm.cmd" if sys.platform == "win32" else "npm"
     frontend_proc = subprocess.Popen(
@@ -72,7 +84,7 @@ def main() -> None:
     print("   - API & Swagger Docs: http://127.0.0.1:8000/docs")
     print("   - OpenAPI 3.1 Spec:   http://127.0.0.1:8000/openapi.json")
     print("=" * 60)
-    print("Press Ctrl+C to stop all services.\n")
+    print("Press Ctrl+C to stop both services.\n")
 
     try:
         while True:
@@ -99,4 +111,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
