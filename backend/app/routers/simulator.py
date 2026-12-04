@@ -6,11 +6,12 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Asset, AssetType, Camera, Gateway, Tag, Zone
+from app.schemas import SimulatorTopology
 
 router = APIRouter(tags=["simulator"])
 
 
-@router.get("/topology")
+@router.get("/topology", response_model=SimulatorTopology)
 def get_simulator_topology(db: Session = Depends(get_db)) -> dict[str, Any]:
     assets = db.execute(
         select(Asset, AssetType.name)

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Camera, Gateway, SensorHeartbeat
+from app.schemas import ResponseModel
 from app.services.liveness import HeartbeatStatus, heartbeat_status
 
 router = APIRouter(tags=["sensors"])
@@ -18,12 +19,12 @@ class HeartbeatPayload(BaseModel):
     timestamp: datetime
 
 
-class HeartbeatResponse(BaseModel):
+class HeartbeatResponse(ResponseModel):
     status: HeartbeatStatus
     last_heartbeat_at: datetime
 
 
-class SensorHealth(BaseModel):
+class SensorHealth(ResponseModel):
     id: UUID
     type: Literal["camera", "gateway"]
     name: str
@@ -36,7 +37,7 @@ class SensorHealth(BaseModel):
     coverage_zone_ids: list[str]
 
 
-class SensorListResponse(BaseModel):
+class SensorListResponse(ResponseModel):
     sensors: list[SensorHealth]
 
 

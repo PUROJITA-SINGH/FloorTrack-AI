@@ -24,6 +24,12 @@ from app.models import (
     Tag,
     Zone,
 )
+from app.schemas import (
+    AssetSummary,
+    MovementEntry,
+    OperationalStatusResult,
+    ResponseModel,
+)
 from app.services.status_sweep import run_status_expiry_sweep
 
 router = APIRouter(tags=["assets"])
@@ -44,7 +50,7 @@ class OperationalStatusUpdate(BaseModel):
     adapter_name: str | None = None
 
 
-@router.get("")
+@router.get("", response_model=list[AssetSummary])
 def list_assets(
     search: str | None = Query(default=None),
     asset_type: str | None = Query(default=None),
@@ -81,7 +87,7 @@ def list_assets(
     ]
 
 
-@router.get("/{asset_id}")
+@router.get("/{asset_id}", response_model=AssetSummary)
 def get_asset(asset_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
     if run_status_expiry_sweep(db):
         db.commit()
@@ -90,7 +96,7 @@ def get_asset(asset_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
     return _asset_summary(db, asset, asset_type.name if asset_type else None)
 
 
-@router.get("/{asset_id}/history")
+@router.get("/{asset_id}/history", response_model=list[MovementEntry])
 def get_asset_history(
     asset_id: str,
     db: Session = Depends(get_db),
@@ -120,7 +126,7 @@ def get_asset_history(
     return history
 
 
-class StatusHistoryEntry(BaseModel):
+class StatusHistoryEntry(ResponseModel):
     id: UUID
     asset_id: UUID
     status: str
@@ -157,7 +163,7 @@ def get_asset_status_history(
     ]
 
 
-@router.post("/{asset_id}/operational-status")
+@router.post("/{asset_id}/operational-status", response_model=OperationalStatusResult)
 def update_operational_status(
     asset_id: str,
     update: OperationalStatusUpdate,

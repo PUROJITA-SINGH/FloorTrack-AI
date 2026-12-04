@@ -13,6 +13,14 @@ from app.routers.inventory import (
     ensure_par_deficit_alerts,
     validate_alert_text,
 )
+from app.schemas import (
+    AlertAcknowledged,
+    AlertConfirmed,
+    AlertCreated,
+    AlertDismissed,
+    AlertsReconciled,
+    AlertSummary,
+)
 
 router = APIRouter(tags=["alerts"])
 
@@ -43,7 +51,7 @@ class AlertConfirmation(BaseModel):
     channel: Literal["slack", "teams"] = "slack"
 
 
-@router.get("")
+@router.get("", response_model=list[AlertSummary])
 def list_alerts(
     status: str | None = Query(default="open"),
     db: Session = Depends(get_db),
@@ -81,13 +89,13 @@ def list_alerts(
     ]
 
 
-@router.post("/reconcile")
+@router.post("/reconcile", response_model=AlertsReconciled)
 def reconcile_alerts(db: Session = Depends(get_db)) -> dict[str, str]:
     ensure_par_deficit_alerts(db)
     return {"status": "reconciled"}
 
 
-@router.post("")
+@router.post("", response_model=AlertCreated)
 def create_alert(
     payload: AlertCreate,
     db: Session = Depends(get_db),
@@ -110,7 +118,7 @@ def create_alert(
     }
 
 
-@router.post("/{alert_id}/confirm")
+@router.post("/{alert_id}/confirm", response_model=AlertConfirmed)
 def confirm_alert(
     alert_id: UUID,
     confirmation: AlertConfirmation,
@@ -170,7 +178,7 @@ def confirm_alert(
     }
 
 
-@router.post("/{alert_id}/acknowledge")
+@router.post("/{alert_id}/acknowledge", response_model=AlertAcknowledged)
 def acknowledge_alert(
     alert_id: UUID,
     acknowledgement: AlertAcknowledgement,
@@ -211,7 +219,7 @@ def acknowledge_alert(
     }
 
 
-@router.post("/{alert_id}/dismiss")
+@router.post("/{alert_id}/dismiss", response_model=AlertDismissed)
 def dismiss_alert(alert_id: UUID, db: Session = Depends(get_db)) -> dict[str, str]:
     alert = db.get(Alert, alert_id)
     if alert is None:

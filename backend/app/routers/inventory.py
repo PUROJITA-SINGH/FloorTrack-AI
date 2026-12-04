@@ -13,6 +13,12 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Alert, Asset, AssetType, AuditLog, ParLevel, WebhookLog, Zone
+from app.schemas import (
+    ConfirmedDraft,
+    InventoryRow,
+    TransferDraft,
+    TransferRecommendation,
+)
 from app.services.status_sweep import run_status_expiry_sweep
 
 router = APIRouter(tags=["inventory"])
@@ -243,7 +249,7 @@ def ensure_par_deficit_alerts(db: Session) -> None:
         db.commit()
 
 
-@router.get("")
+@router.get("", response_model=list[InventoryRow])
 def get_inventory(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
     expired = run_status_expiry_sweep(db)
     if expired:
@@ -290,7 +296,7 @@ class DraftConfirmation(BaseModel):
     actor: str = Field(min_length=1)
 
 
-@router.get("/recommendations")
+@router.get("/recommendations", response_model=list[TransferRecommendation])
 def redistribution_recommendations(
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
@@ -390,7 +396,7 @@ def _check_transfer(
         )
 
 
-@router.post("/redistributions")
+@router.post("/redistributions", response_model=TransferDraft)
 def create_redistribution_draft(
     payload: RedistributionDraftPayload,
     db: Session = Depends(get_db),
@@ -425,7 +431,7 @@ def create_redistribution_draft(
     }
 
 
-@router.post("/redistributions/{draft_id}/confirm")
+@router.post("/redistributions/{draft_id}/confirm", response_model=ConfirmedDraft)
 def confirm_redistribution_draft(
     draft_id: str,
     payload: DraftConfirmation,

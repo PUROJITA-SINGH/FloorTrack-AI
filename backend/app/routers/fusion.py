@@ -8,12 +8,13 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Asset
+from app.schemas import FusionRunResult
 from app.services.fusion import run_fusion
 
 router = APIRouter(tags=["fusion"])
 
 
-@router.post("/fusion/run")
+@router.post("/fusion/run", response_model=FusionRunResult)
 def run_fusion_for_all_assets(
     asset_id: str | None = Query(default=None),
     db: Session = Depends(get_db),

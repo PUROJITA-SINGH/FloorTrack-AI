@@ -95,3 +95,14 @@ Checkpoint commit before audit fixes: `a243626`
 - Changed: a failed alert action now says that the update failed and keeps the list, instead of reporting a loading error.
 - Checked on Linux with PostgreSQL 16: pytest 260 passed (UTC and Asia/Kolkata); npm test 56 passed; lint and build passed; proof script 8/8 twice, including 18 write routes refusing a missing and a wrong token; all 11 scenarios exit 0 against a live backend; page checked in Chromium through the Vite preview proxy.
 - Not verified: Windows, Docker (including the nginx proxy).
+
+## C6 Windows check and C7, 2026-12-04
+- Windows verification of C6: pytest 260 passed; npm test 56 passed (one `act(...)` warning); lint and build passed; proof script 8/8 at `ad0fbcd` (record committed in `bdc2954`), including 18 write routes refusing a missing and a wrong token. Docker not verified.
+- C7: the API document has the title "FloorTrack AI" and version "1.0.0". All 31 operations now declare typed success responses in `backend/app/schemas.py` (before: 5 of 31). The repeated-event reply (200, already received) is documented for the BLE and camera endpoints.
+- The models refuse undeclared fields, so a handler that gains a field fails a test instead of the field being silently dropped. Stored JSON evidence (confidence breakdown, calibration, readings, detections) stays free-form.
+- Response bodies are unchanged: during the full test run 343 responses were serialized through the new models and compared with the handlers' raw output, with 0 differences. Request bodies, error responses and security entries are unchanged.
+- The old test that compared the app's routes with the saved document checked an empty list, so it could never fail. Replaced by tests that compare every method and path the app serves (hidden routes included) with `docs/openapi.json`, require the saved file to equal what the app generates, require every success response to be typed, and call every operation to check its real body against its model (`test_response_contract.py`).
+- Each new check was shown to fail for: a route or a method missing from the saved file, a hidden undocumented route, an undeclared field in a handler's reply (including the two handlers that build their own response), and a removed model.
+- Fixed: the `act(...)` warning in the fusion token test (the click now runs inside `act`); the warning could not be reproduced on Linux without forcing the timing, so Windows confirmation is pending.
+- Checked on Linux: pytest 264 passed (UTC and Asia/Kolkata); npm test 56 passed with no warnings (three runs); lint and build passed; proof script 8/8 twice; a live backend serves 31 operations identical to `docs/openapi.json`.
+- Not verified: Windows, Docker.

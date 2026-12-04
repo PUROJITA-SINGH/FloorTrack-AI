@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Asset
+from app.schemas import StatusSweepResult
 from app.services.status_sweep import run_status_expiry_sweep
 
 router = APIRouter(tags=["admin"])
@@ -16,7 +17,7 @@ class StatusSweepRequest(BaseModel):
     asset_id: UUID | None = None
 
 
-@router.post("/status-sweep")
+@router.post("/status-sweep", response_model=StatusSweepResult)
 def status_sweep(
     request: StatusSweepRequest | None = None,
     db: Session = Depends(get_db),

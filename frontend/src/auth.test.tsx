@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
 import axios from 'axios'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import AccessToken from './components/AccessToken'
@@ -207,7 +207,10 @@ describe('running fusion', () => {
     )
     render(<MapPage />)
     await screen.findByText(/No assets found/)
-    fireEvent.click(screen.getByRole('button', { name: 'Run fusion' }))
+    // A refused request settles at once, so its state updates must be inside act.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Run fusion' }))
+    })
   }
 
   it('sends the token', async () => {

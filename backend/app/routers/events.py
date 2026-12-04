@@ -20,11 +20,25 @@ from app.models import (
     Tag,
     Zone,
 )
+from app.schemas import (
+    BleEventAccepted,
+    CameraEventAccepted,
+    DemandEventAccepted,
+    DuplicateEvent,
+    EventEvidence,
+    IngestAndFuseResult,
+)
 from app.services.identity import resolve_from_camera
 from app.services.identity import resolve_from_ble
 from app.services.fusion import run_fusion
 
 router = APIRouter(tags=["events"])
+
+# These two handlers build their own responses, so the models describe them and
+# tests/test_response_contract.py checks that they match.
+DUPLICATE_RESPONSE: dict[int | str, dict[str, Any]] = {
+    200: {"model": DuplicateEvent, "description": "Already received; nothing stored"}
+}
 
 
 class CameraDetection(BaseModel):
@@ -139,7 +153,12 @@ def _run_fusion_in_background(asset_id: str) -> None:
         run_fusion(asset_id, db)
 
 
-@router.post("/events/ble", status_code=201)
+@router.post(
+    "/events/ble",
+    status_code=201,
+    response_model=BleEventAccepted,
+    responses=DUPLICATE_RESPONSE,
+)
 def ingest_ble_event(
     payload: BleEventPayload,
     background_tasks: BackgroundTasks = None,
@@ -247,7 +266,12 @@ def ingest_ble_event(
     )
 
 
-@router.post("/events/camera", status_code=201)
+@router.post(
+    "/events/camera",
+    status_code=201,
+    response_model=CameraEventAccepted,
+    responses=DUPLICATE_RESPONSE,
+)
 def ingest_camera_event(
     payload: CameraEventPayload,
     background_tasks: BackgroundTasks = None,
@@ -362,7 +386,7 @@ def ingest_camera_event(
     return JSONResponse(status_code=201, content=content)
 
 
-@router.post("/events/ingest-and-fuse")
+@router.post("/events/ingest-and-fuse", response_model=IngestAndFuseResult)
 def ingest_and_fuse(
     payload: CombinedIngestPayload,
     db: Session = Depends(get_db),
@@ -410,7 +434,7 @@ def ingest_and_fuse(
     }
 
 
-@router.post("/events/demand", status_code=201)
+@router.post("/events/demand", status_code=201, response_model=DemandEventAccepted)
 def ingest_demand_event(
     payload: DemandEventPayload,
     db: Session = Depends(get_db),
@@ -431,7 +455,7 @@ def ingest_demand_event(
     }
 
 
-@router.get("/events/{event_id}")
+@router.get("/events/{event_id}", response_model=EventEvidence)
 def get_event_evidence(
     event_id: str,
     db: Session = Depends(get_db),

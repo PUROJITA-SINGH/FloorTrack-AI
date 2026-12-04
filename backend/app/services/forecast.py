@@ -2,6 +2,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Literal, TypedDict
 from uuid import UUID
 
+from pydantic import ConfigDict, with_config
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -11,6 +12,7 @@ from app.services.status_sweep import run_status_expiry_sweep
 ForecastBand = Literal["low", "moderate", "high", "critical"]
 
 
+@with_config(ConfigDict(extra="forbid"))
 class ForecastResult(TypedDict):
     demand: int
     projected_usable: int

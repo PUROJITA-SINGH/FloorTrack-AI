@@ -8,6 +8,11 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Asset, AuditLog, WebhookLog
 from app.routers.inventory import validate_alert_text
+from app.schemas import (
+    ConfirmedDraft,
+    MockWebhookReceipt,
+    WorkOrderDraft,
+)
 
 router = APIRouter(tags=["integrations"])
 
@@ -34,7 +39,7 @@ class WorkOrderConfirmation(BaseModel):
     actor: str = Field(min_length=1, max_length=120)
 
 
-@router.post("/webhooks/{channel}")
+@router.post("/webhooks/{channel}", response_model=MockWebhookReceipt)
 def receive_mock_webhook(
     channel: str,
     payload: WebhookPayload,
@@ -56,7 +61,7 @@ def receive_mock_webhook(
     return {"id": str(record.id), "channel": channel, "status": "received"}
 
 
-@router.post("/cmms/work-orders")
+@router.post("/cmms/work-orders", response_model=WorkOrderDraft)
 def create_work_order_draft(
     payload: WorkOrderDraftPayload,
     db: Session = Depends(get_db),
@@ -85,7 +90,7 @@ def create_work_order_draft(
     }
 
 
-@router.post("/cmms/work-orders/{draft_id}/confirm")
+@router.post("/cmms/work-orders/{draft_id}/confirm", response_model=ConfirmedDraft)
 def confirm_work_order_draft(
     draft_id: UUID,
     confirmation: WorkOrderConfirmation,

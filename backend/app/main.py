@@ -7,7 +7,6 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
 
 from app import config
 from app.auth import WriteTokenMiddleware, document_write_token
@@ -23,6 +22,7 @@ from app.routers.integrations import router as integrations_router
 from app.routers.sensors import router as sensors_router
 from app.routers.simulator import router as simulator_router
 from app.routers.zones import router as zones_router
+from app.schemas import ResponseModel
 from app.services.status_sweep import run_status_sweep_loop
 
 
@@ -68,7 +68,7 @@ app.add_middleware(
 api_router = APIRouter()
 
 
-class HealthResponse(BaseModel):
+class HealthResponse(ResponseModel):
     status: Literal["ok"]
 
 

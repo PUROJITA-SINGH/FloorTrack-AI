@@ -58,7 +58,19 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/BleEventAccepted"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already received; nothing stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateEvent"
+                }
               }
             }
           },
@@ -117,7 +129,19 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CameraEventAccepted"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already received; nothing stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateEvent"
+                }
               }
             }
           },
@@ -165,9 +189,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Ingest And Fuse Api V1 Events Ingest And Fuse Post"
+                  "$ref": "#/components/schemas/IngestAndFuseResult"
                 }
               }
             }
@@ -216,9 +238,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Ingest Demand Event Api V1 Events Demand Post"
+                  "$ref": "#/components/schemas/DemandEventAccepted"
                 }
               }
             }
@@ -268,8 +288,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BleEvidence"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CameraEvidence"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "source",
+                    "mapping": {
+                      "ble": "#/components/schemas/BleEvidence",
+                      "camera": "#/components/schemas/CameraEvidence"
+                    }
+                  },
                   "title": "Response Get Event Evidence Api V1 Events  Event Id  Get"
                 }
               }
@@ -414,9 +447,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Run Fusion For All Assets Api V1 Fusion Run Post"
+                  "$ref": "#/components/schemas/FusionRunResult"
                 }
               }
             }
@@ -557,8 +588,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/AlertSummary"
                   },
                   "title": "Response List Alerts Api V1 Alerts Get"
                 }
@@ -599,9 +629,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create Alert Api V1 Alerts Post"
+                  "$ref": "#/components/schemas/AlertCreated"
                 }
               }
             }
@@ -640,11 +668,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "type": "object",
-                  "title": "Response Reconcile Alerts Api V1 Alerts Reconcile Post"
+                  "$ref": "#/components/schemas/AlertsReconciled"
                 }
               }
             }
@@ -695,9 +719,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Confirm Alert Api V1 Alerts  Alert Id  Confirm Post"
+                  "$ref": "#/components/schemas/AlertConfirmed"
                 }
               }
             }
@@ -758,9 +780,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Acknowledge Alert Api V1 Alerts  Alert Id  Acknowledge Post"
+                  "$ref": "#/components/schemas/AlertAcknowledged"
                 }
               }
             }
@@ -811,11 +831,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Dismiss Alert Api V1 Alerts  Alert Id  Dismiss Post"
+                  "$ref": "#/components/schemas/AlertDismissed"
                 }
               }
             }
@@ -871,11 +887,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "integer"
-                  },
-                  "type": "object",
-                  "title": "Response Status Sweep Api V1 Admin Status Sweep Post"
+                  "$ref": "#/components/schemas/StatusSweepResult"
                 }
               }
             }
@@ -915,8 +927,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/InventoryRow"
                   },
                   "type": "array",
                   "title": "Response Get Inventory Api V1 Inventory Get"
@@ -941,8 +952,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/TransferRecommendation"
                   },
                   "type": "array",
                   "title": "Response Redistribution Recommendations Api V1 Inventory Recommendations Get"
@@ -976,9 +986,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Create Redistribution Draft Api V1 Inventory Redistributions Post"
+                  "$ref": "#/components/schemas/TransferDraft"
                 }
               }
             }
@@ -1038,9 +1046,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Confirm Redistribution Draft Api V1 Inventory Redistributions  Draft Id  Confirm Post"
+                  "$ref": "#/components/schemas/ConfirmedDraft"
                 }
               }
             }
@@ -1100,9 +1106,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Receive Mock Webhook Api V1 Webhooks  Channel  Post"
+                  "$ref": "#/components/schemas/MockWebhookReceipt"
                 }
               }
             }
@@ -1151,9 +1155,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Create Work Order Draft Api V1 Cmms Work Orders Post"
+                  "$ref": "#/components/schemas/WorkOrderDraft"
                 }
               }
             }
@@ -1214,11 +1216,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Confirm Work Order Draft Api V1 Cmms Work Orders  Draft Id  Confirm Post"
+                  "$ref": "#/components/schemas/ConfirmedDraft"
                 }
               }
             }
@@ -1257,9 +1255,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Get Simulator Topology Api V1 Simulator Topology Get"
+                  "$ref": "#/components/schemas/SimulatorTopology"
                 }
               }
             }
@@ -1281,8 +1277,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/ZoneSummary"
                   },
                   "type": "array",
                   "title": "Response List Zones Api V1 Zones Get"
@@ -1342,8 +1337,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/AssetSummary"
                   },
                   "title": "Response List Assets Api V1 Assets Get"
                 }
@@ -1387,9 +1381,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Asset Api V1 Assets  Asset Id  Get"
+                  "$ref": "#/components/schemas/AssetSummary"
                 }
               }
             }
@@ -1433,8 +1425,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/MovementEntry"
                   },
                   "title": "Response Get Asset History Api V1 Assets  Asset Id  History Get"
                 }
@@ -1534,22 +1525,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "title": "Response Update Operational Status Api V1 Assets  Asset Id  Operational Status Post"
+                  "$ref": "#/components/schemas/OperationalStatusResult"
                 }
               }
             }
@@ -1578,6 +1554,38 @@
   },
   "components": {
     "schemas": {
+      "AlertAcknowledged": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "const": "acknowledged",
+            "title": "Status"
+          },
+          "acknowledged_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Acknowledged At"
+          },
+          "acknowledged_by": {
+            "type": "string",
+            "title": "Acknowledged By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "acknowledged_at",
+          "acknowledged_by"
+        ],
+        "title": "AlertAcknowledged"
+      },
       "AlertAcknowledgement": {
         "properties": {
           "actor": {
@@ -1616,6 +1624,46 @@
           "actor"
         ],
         "title": "AlertConfirmation"
+      },
+      "AlertConfirmed": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "const": "confirmed",
+            "title": "Status"
+          },
+          "confirmed_by": {
+            "type": "string",
+            "title": "Confirmed By"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "slack",
+              "teams"
+            ],
+            "title": "Channel"
+          },
+          "dispatched_to_mock_webhook": {
+            "type": "boolean",
+            "title": "Dispatched To Mock Webhook"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "confirmed_by",
+          "channel",
+          "dispatched_to_mock_webhook"
+        ],
+        "title": "AlertConfirmed"
       },
       "AlertCreate": {
         "properties": {
@@ -1684,6 +1732,626 @@
         ],
         "title": "AlertCreate"
       },
+      "AlertCreated": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "alert_type": {
+            "type": "string",
+            "title": "Alert Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "status": {
+            "type": "string",
+            "const": "open",
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "alert_type",
+          "title",
+          "message",
+          "status"
+        ],
+        "title": "AlertCreated"
+      },
+      "AlertDismissed": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "const": "dismissed",
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "AlertDismissed"
+      },
+      "AlertSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "alert_type": {
+            "type": "string",
+            "title": "Alert Type"
+          },
+          "zone_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Zone Id"
+          },
+          "zone_name": {
+            "type": "string",
+            "title": "Zone Name"
+          },
+          "asset_type_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Type Id"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "asset_type_name": {
+            "type": "string",
+            "title": "Asset Type Name"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "par_count": {
+            "type": "integer",
+            "title": "Par Count"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged At"
+          },
+          "acknowledged_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "alert_type",
+          "zone_id",
+          "zone_name",
+          "asset_type_id",
+          "asset_id",
+          "asset_type_name",
+          "count",
+          "par_count",
+          "severity",
+          "title",
+          "message",
+          "status",
+          "created_at",
+          "acknowledged_at",
+          "acknowledged_by"
+        ],
+        "title": "AlertSummary"
+      },
+      "AlertsReconciled": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "reconciled",
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "AlertsReconciled"
+      },
+      "AssetSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "serial_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial Number"
+          },
+          "qr_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr Code"
+          },
+          "asset_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Type"
+          },
+          "asset_type_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Type Name"
+          },
+          "asset_type_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Type Id"
+          },
+          "floor_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Floor Id"
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone"
+          },
+          "zone_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Id"
+          },
+          "current_zone_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Zone Id"
+          },
+          "confidence_band": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  "stale"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Band"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "decision_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "confirmed",
+                  "sensor_disagreement",
+                  "stale",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Status"
+          },
+          "confidence_breakdown": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Breakdown"
+          },
+          "camera_zone_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Zone Id"
+          },
+          "ble_zone_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ble Zone Id"
+          },
+          "camera_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Zone"
+          },
+          "ble_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ble Zone"
+          },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason"
+          },
+          "disagreement_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disagreement Reason"
+          },
+          "camera_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Coverage"
+          },
+          "camera_last_seen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Last Seen"
+          },
+          "fusion_detail": {
+            "$ref": "#/components/schemas/FusionDetail"
+          },
+          "freshness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freshness",
+            "description": "Seconds since the last fusion run for this asset."
+          },
+          "operational_status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "in_use",
+              "maintenance",
+              "status_unknown"
+            ],
+            "title": "Operational Status"
+          },
+          "status_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Source"
+          },
+          "status_actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Actor"
+          },
+          "status_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Reason"
+          },
+          "status_confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Confirmed At"
+          },
+          "status_stale_after": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Stale After"
+          },
+          "last_fusion_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Fusion At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "serial_number",
+          "qr_code",
+          "asset_type",
+          "asset_type_name",
+          "asset_type_id",
+          "floor_id",
+          "zone",
+          "zone_id",
+          "current_zone_id",
+          "confidence_band",
+          "confidence",
+          "decision_status",
+          "confidence_breakdown",
+          "camera_zone_id",
+          "ble_zone_id",
+          "camera_zone",
+          "ble_zone",
+          "decision_reason",
+          "disagreement_reason",
+          "camera_coverage",
+          "camera_last_seen",
+          "fusion_detail",
+          "freshness",
+          "operational_status",
+          "status_source",
+          "status_actor",
+          "status_reason",
+          "status_confirmed_at",
+          "status_stale_after",
+          "last_fusion_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AssetSummary"
+      },
+      "BleEventAccepted": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "accepted",
+            "title": "Status"
+          },
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "readings_count": {
+            "type": "integer",
+            "title": "Readings Count"
+          },
+          "fusion_results": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CameraSilentOutcome"
+                },
+                {
+                  "$ref": "#/components/schemas/FusionOutcome"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Fusion Results"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "event_id",
+          "readings_count"
+        ],
+        "title": "BleEventAccepted"
+      },
       "BleEventPayload": {
         "properties": {
           "tag_id": {
@@ -1718,6 +2386,59 @@
           "readings"
         ],
         "title": "BleEventPayload"
+      },
+      "BleEvidence": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "source": {
+            "type": "string",
+            "const": "ble",
+            "title": "Source"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "readings": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Readings"
+          },
+          "unknown_asset": {
+            "type": "boolean",
+            "title": "Unknown Asset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event_id",
+          "source",
+          "asset_id",
+          "timestamp",
+          "readings",
+          "unknown_asset"
+        ],
+        "title": "BleEvidence"
       },
       "BleReading": {
         "properties": {
@@ -1832,6 +2553,45 @@
         ],
         "title": "CameraDetection"
       },
+      "CameraEventAccepted": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "accepted",
+            "title": "Status"
+          },
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "detections_count": {
+            "type": "integer",
+            "title": "Detections Count"
+          },
+          "fusion_results": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CameraSilentOutcome"
+                },
+                {
+                  "$ref": "#/components/schemas/FusionOutcome"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Fusion Results"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "event_id",
+          "detections_count"
+        ],
+        "title": "CameraEventAccepted"
+      },
       "CameraEventPayload": {
         "properties": {
           "camera_id": {
@@ -1868,6 +2628,260 @@
         ],
         "title": "CameraEventPayload"
       },
+      "CameraEvidence": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "source": {
+            "type": "string",
+            "const": "camera",
+            "title": "Source"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "detections": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Detections"
+          },
+          "unknown_asset": {
+            "type": "boolean",
+            "title": "Unknown Asset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event_id",
+          "source",
+          "asset_id",
+          "timestamp",
+          "detections",
+          "unknown_asset"
+        ],
+        "title": "CameraEvidence"
+      },
+      "CameraSilentOutcome": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Id"
+          },
+          "decision_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "confirmed",
+                  "sensor_disagreement",
+                  "stale",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Status"
+          },
+          "confidence_band": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  "stale"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Band"
+          },
+          "zone_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "review_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "needs_review"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review State"
+          },
+          "review_alert_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Alert Id"
+          },
+          "camera_zone_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Zone Id"
+          },
+          "ble_zone_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ble Zone Id"
+          },
+          "evidence_links": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceLink"
+            },
+            "type": "array",
+            "title": "Evidence Links"
+          },
+          "gateway_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gateway Count"
+          },
+          "rssi_spread": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rssi Spread"
+          },
+          "calibration": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration"
+          },
+          "status": {
+            "type": "string",
+            "const": "camera_silent",
+            "title": "Status"
+          },
+          "state_changed": {
+            "type": "boolean",
+            "const": false,
+            "title": "State Changed"
+          },
+          "coverage": {
+            "type": "number",
+            "title": "Coverage"
+          },
+          "camera_last_seen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Last Seen",
+            "description": "ISO 8601 timestamp."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_id",
+          "decision_status",
+          "confidence_band",
+          "zone_id",
+          "reason",
+          "review_state",
+          "review_alert_id",
+          "camera_zone_id",
+          "ble_zone_id",
+          "evidence_links",
+          "gateway_count",
+          "rssi_spread",
+          "calibration",
+          "status",
+          "state_changed",
+          "coverage",
+          "camera_last_seen"
+        ],
+        "title": "CameraSilentOutcome",
+        "description": "No usable evidence: the asset's state was left unchanged."
+      },
       "CombinedIngestPayload": {
         "properties": {
           "camera_events": {
@@ -1888,6 +2902,70 @@
         "additionalProperties": false,
         "type": "object",
         "title": "CombinedIngestPayload"
+      },
+      "ConfirmedDraft": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "const": "confirmed",
+            "title": "Status"
+          },
+          "confirmed_by": {
+            "type": "string",
+            "title": "Confirmed By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "confirmed_by"
+        ],
+        "title": "ConfirmedDraft"
+      },
+      "DemandEventAccepted": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "accepted",
+            "title": "Status"
+          },
+          "zone_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Zone Id"
+          },
+          "asset_type_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Type Id"
+          },
+          "demand_count": {
+            "type": "integer",
+            "title": "Demand Count"
+          },
+          "event_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Event Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "zone_id",
+          "asset_type_id",
+          "demand_count",
+          "event_date"
+        ],
+        "title": "DemandEventAccepted"
       },
       "DemandEventPayload": {
         "properties": {
@@ -1936,6 +3014,50 @@
           "actor"
         ],
         "title": "DraftConfirmation"
+      },
+      "DuplicateEvent": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "duplicate",
+            "title": "Status"
+          },
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "event_id"
+        ],
+        "title": "DuplicateEvent"
+      },
+      "EvidenceLink": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "event_id",
+          "href"
+        ],
+        "title": "EvidenceLink"
       },
       "ForecastResult": {
         "properties": {
@@ -1986,6 +3108,7 @@
             "title": "Reason"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "demand",
@@ -2000,6 +3123,497 @@
           "reason"
         ],
         "title": "ForecastResult"
+      },
+      "FusedRunOutcome": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Id"
+          },
+          "decision_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "confirmed",
+                  "sensor_disagreement",
+                  "stale",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Status"
+          },
+          "confidence_band": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  "stale"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Band"
+          },
+          "zone_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "review_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "needs_review"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review State"
+          },
+          "review_alert_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Alert Id"
+          },
+          "camera_zone_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Zone Id"
+          },
+          "ble_zone_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ble Zone Id"
+          },
+          "evidence_links": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceLink"
+            },
+            "type": "array",
+            "title": "Evidence Links"
+          },
+          "gateway_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gateway Count"
+          },
+          "rssi_spread": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rssi Spread"
+          },
+          "calibration": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration"
+          },
+          "status": {
+            "type": "string",
+            "const": "fused",
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_id",
+          "decision_status",
+          "confidence_band",
+          "zone_id",
+          "reason",
+          "review_state",
+          "review_alert_id",
+          "camera_zone_id",
+          "ble_zone_id",
+          "evidence_links",
+          "gateway_count",
+          "rssi_spread",
+          "calibration",
+          "status"
+        ],
+        "title": "FusedRunOutcome"
+      },
+      "FusionDetail": {
+        "properties": {
+          "camera_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Zone"
+          },
+          "ble_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ble Zone"
+          },
+          "gateway_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gateway Count"
+          },
+          "ble_quality": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ble Quality"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "confidence_breakdown": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Breakdown"
+          },
+          "evidence_links": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceLink"
+            },
+            "type": "array",
+            "title": "Evidence Links"
+          },
+          "rssi_spread": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rssi Spread"
+          },
+          "calibration": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "camera_zone",
+          "ble_zone",
+          "gateway_count",
+          "ble_quality",
+          "reason",
+          "confidence_breakdown",
+          "evidence_links",
+          "rssi_spread",
+          "calibration"
+        ],
+        "title": "FusionDetail"
+      },
+      "FusionOutcome": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Id"
+          },
+          "decision_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "confirmed",
+                  "sensor_disagreement",
+                  "stale",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Status"
+          },
+          "confidence_band": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  "stale"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Band"
+          },
+          "zone_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "review_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "needs_review"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review State"
+          },
+          "review_alert_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Alert Id"
+          },
+          "camera_zone_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Zone Id"
+          },
+          "ble_zone_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ble Zone Id"
+          },
+          "evidence_links": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceLink"
+            },
+            "type": "array",
+            "title": "Evidence Links"
+          },
+          "gateway_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gateway Count"
+          },
+          "rssi_spread": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rssi Spread"
+          },
+          "calibration": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_id",
+          "decision_status",
+          "confidence_band",
+          "zone_id",
+          "reason",
+          "review_state",
+          "review_alert_id",
+          "camera_zone_id",
+          "ble_zone_id",
+          "evidence_links",
+          "gateway_count",
+          "rssi_spread",
+          "calibration"
+        ],
+        "title": "FusionOutcome",
+        "description": "A fusion result as returned with an ingested event."
+      },
+      "FusionRunResult": {
+        "properties": {
+          "processed": {
+            "type": "integer",
+            "title": "Processed"
+          },
+          "results": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CameraSilentOutcome"
+                },
+                {
+                  "$ref": "#/components/schemas/FusedRunOutcome"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "processed",
+          "results"
+        ],
+        "title": "FusionRunResult"
       },
       "HTTPValidationError": {
         "properties": {
@@ -2022,6 +3636,7 @@
             "title": "Status"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "status"
@@ -2059,12 +3674,295 @@
             "title": "Last Heartbeat At"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "status",
           "last_heartbeat_at"
         ],
         "title": "HeartbeatResponse"
+      },
+      "IngestAndFuseResult": {
+        "properties": {
+          "camera_accepted": {
+            "type": "integer",
+            "title": "Camera Accepted"
+          },
+          "ble_accepted": {
+            "type": "integer",
+            "title": "Ble Accepted"
+          },
+          "fusion_results": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CameraSilentOutcome"
+                },
+                {
+                  "$ref": "#/components/schemas/FusionOutcome"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Fusion Results"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "camera_accepted",
+          "ble_accepted",
+          "fusion_results"
+        ],
+        "title": "IngestAndFuseResult"
+      },
+      "InventoryRow": {
+        "properties": {
+          "zone_name": {
+            "type": "string",
+            "title": "Zone Name"
+          },
+          "asset_type_name": {
+            "type": "string",
+            "title": "Asset Type Name"
+          },
+          "usable_count": {
+            "type": "integer",
+            "title": "Usable Count"
+          },
+          "available_count": {
+            "type": "integer",
+            "title": "Available Count"
+          },
+          "in_use_count": {
+            "type": "integer",
+            "title": "In Use Count"
+          },
+          "maintenance_count": {
+            "type": "integer",
+            "title": "Maintenance Count"
+          },
+          "status_unknown_count": {
+            "type": "integer",
+            "title": "Status Unknown Count"
+          },
+          "par_count": {
+            "type": "integer",
+            "title": "Par Count"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "deficit"
+            ],
+            "title": "Status"
+          },
+          "deficit_count": {
+            "type": "integer",
+            "title": "Deficit Count"
+          },
+          "surplus_count": {
+            "type": "integer",
+            "title": "Surplus Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "zone_name",
+          "asset_type_name",
+          "usable_count",
+          "available_count",
+          "in_use_count",
+          "maintenance_count",
+          "status_unknown_count",
+          "par_count",
+          "status",
+          "deficit_count",
+          "surplus_count"
+        ],
+        "title": "InventoryRow"
+      },
+      "MockWebhookReceipt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "slack",
+              "teams"
+            ],
+            "title": "Channel"
+          },
+          "status": {
+            "type": "string",
+            "const": "received",
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "channel",
+          "status"
+        ],
+        "title": "MockWebhookReceipt"
+      },
+      "MovementEntry": {
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "from_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Zone"
+          },
+          "to_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Zone"
+          },
+          "confidence_band": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  "stale"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Band"
+          },
+          "decision_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "confirmed",
+                  "sensor_disagreement",
+                  "stale",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "evidence_links": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceLink"
+            },
+            "type": "array",
+            "title": "Evidence Links"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "timestamp",
+          "from_zone",
+          "to_zone",
+          "confidence_band",
+          "decision_status",
+          "reason",
+          "evidence_links"
+        ],
+        "title": "MovementEntry"
+      },
+      "OperationalStatusResult": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "in_use",
+              "maintenance",
+              "status_unknown"
+            ],
+            "title": "Status"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "user",
+              "workflow_adapter"
+            ],
+            "title": "Source"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "stale_after": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale After"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "source",
+          "confirmed_at",
+          "stale_after"
+        ],
+        "title": "OperationalStatusResult"
       },
       "OperationalStatusUpdate": {
         "properties": {
@@ -2224,6 +4122,7 @@
             "title": "Coverage Zone Ids"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "id",
@@ -2247,11 +4146,53 @@
             "title": "Sensors"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "sensors"
         ],
         "title": "SensorListResponse"
+      },
+      "SimulatorTopology": {
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/TopologyAsset"
+            },
+            "type": "array",
+            "title": "Assets"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/TopologyZone"
+            },
+            "type": "array",
+            "title": "Zones"
+          },
+          "cameras": {
+            "items": {
+              "$ref": "#/components/schemas/TopologyCamera"
+            },
+            "type": "array",
+            "title": "Cameras"
+          },
+          "gateways": {
+            "items": {
+              "$ref": "#/components/schemas/TopologyGateway"
+            },
+            "type": "array",
+            "title": "Gateways"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "assets",
+          "zones",
+          "cameras",
+          "gateways"
+        ],
+        "title": "SimulatorTopology"
       },
       "StatusHistoryEntry": {
         "properties": {
@@ -2305,6 +4246,7 @@
             "title": "Created At"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "id",
@@ -2335,6 +4277,273 @@
         },
         "type": "object",
         "title": "StatusSweepRequest"
+      },
+      "StatusSweepResult": {
+        "properties": {
+          "expired_count": {
+            "type": "integer",
+            "title": "Expired Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expired_count"
+        ],
+        "title": "StatusSweepResult"
+      },
+      "TopologyAsset": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "serial_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial Number"
+          },
+          "qr_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr Code"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "operational_status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "in_use",
+              "maintenance",
+              "status_unknown"
+            ],
+            "title": "Operational Status"
+          },
+          "status_stale_after": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Stale After"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "serial_number",
+          "qr_code",
+          "tags",
+          "operational_status",
+          "status_stale_after"
+        ],
+        "title": "TopologyAsset"
+      },
+      "TopologyCamera": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "heartbeat_timeout_s": {
+            "type": "integer",
+            "title": "Heartbeat Timeout S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "heartbeat_timeout_s"
+        ],
+        "title": "TopologyCamera"
+      },
+      "TopologyGateway": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "heartbeat_timeout_s": {
+            "type": "integer",
+            "title": "Heartbeat Timeout S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "x",
+          "y",
+          "heartbeat_timeout_s"
+        ],
+        "title": "TopologyGateway"
+      },
+      "TopologyZone": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "polygon_json": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Polygon Json"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "polygon_json"
+        ],
+        "title": "TopologyZone"
+      },
+      "TransferDraft": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "const": "draft",
+            "title": "Status"
+          },
+          "requires_human_confirmation": {
+            "type": "boolean",
+            "const": true,
+            "title": "Requires Human Confirmation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "requires_human_confirmation"
+        ],
+        "title": "TransferDraft"
+      },
+      "TransferRecommendation": {
+        "properties": {
+          "source_zone": {
+            "type": "string",
+            "title": "Source Zone"
+          },
+          "destination_zone": {
+            "type": "string",
+            "title": "Destination Zone"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Id"
+          },
+          "asset_code": {
+            "type": "string",
+            "title": "Asset Code"
+          },
+          "asset_type": {
+            "type": "string",
+            "title": "Asset Type"
+          },
+          "status": {
+            "type": "string",
+            "const": "draft",
+            "title": "Status"
+          },
+          "requires_human_confirmation": {
+            "type": "boolean",
+            "const": true,
+            "title": "Requires Human Confirmation"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_zone",
+          "destination_zone",
+          "asset_id",
+          "asset_code",
+          "asset_type",
+          "status",
+          "requires_human_confirmation",
+          "reason"
+        ],
+        "title": "TransferRecommendation"
       },
       "ValidationError": {
         "properties": {
@@ -2426,6 +4635,73 @@
         ],
         "title": "WorkOrderConfirmation"
       },
+      "WorkOrderContent": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Id"
+          },
+          "asset_code": {
+            "type": "string",
+            "title": "Asset Code"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_id",
+          "asset_code",
+          "reason",
+          "created_by"
+        ],
+        "title": "WorkOrderContent"
+      },
+      "WorkOrderDraft": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "const": "draft",
+            "title": "Status"
+          },
+          "requires_human_confirmation": {
+            "type": "boolean",
+            "const": true,
+            "title": "Requires Human Confirmation"
+          },
+          "dispatched": {
+            "type": "boolean",
+            "const": false,
+            "title": "Dispatched"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/WorkOrderContent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "requires_human_confirmation",
+          "dispatched",
+          "payload"
+        ],
+        "title": "WorkOrderDraft"
+      },
       "WorkOrderDraftPayload": {
         "properties": {
           "asset_id": {
@@ -2454,6 +4730,55 @@
           "created_by"
         ],
         "title": "WorkOrderDraftPayload"
+      },
+      "ZoneSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "zone_type": {
+            "type": "string",
+            "title": "Zone Type"
+          },
+          "polygon_json": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Polygon Json"
+          },
+          "floor_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Floor Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "zone_type",
+          "polygon_json",
+          "floor_id"
+        ],
+        "title": "ZoneSummary"
       }
     },
     "securitySchemes": {
