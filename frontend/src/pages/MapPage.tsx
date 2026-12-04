@@ -1,6 +1,8 @@
 import axios from 'axios'
 import { useEffect, useRef, useState } from 'react'
 import { changeErrorMessage, postChange } from '../auth'
+import { REFRESH_INTERVAL_MS, readOptions } from '../polling'
+import RefreshStatus from '../components/RefreshStatus'
 import AssetSearch, { type SearchAsset } from '../components/AssetSearch'
 import AssetDetailDrawer, {
   type ConfidenceBreakdown,
@@ -61,8 +63,11 @@ function normalizeAsset(asset: AssetApiResponse): MapAsset {
   }
 }
 
-function assetTimestamp(asset: MapAsset): string {
-  return `${asset.updated_at ?? ''}|${asset.last_fusion_at ?? ''}`
+// What the map can show about an asset. Confirming or expiring availability
+// leaves the location times alone, so those two times are not enough to notice
+// a change. Freshness grows every second and would make every poll a change.
+function assetSignature(asset: MapAsset): string {
+  return JSON.stringify({ ...asset, freshness: null })
 }
 
 const skeletonBarStyle = {
@@ -82,6 +87,7 @@ function MapPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const [refreshFailed, setRefreshFailed] = useState(false)
   const [fusionRunning, setFusionRunning] = useState(false)
   const [fusionError, setFusionError] = useState<string | null>(null)
   const [highlightedAssetIds, setHighlightedAssetIds] = useState<string[]>([])
@@ -96,7 +102,7 @@ function MapPage() {
       nextAssets.length !== previousAssets.length ||
       nextAssets.some((asset) => {
         const previous = previousById.get(asset.id)
-        return !previous || assetTimestamp(previous) !== assetTimestamp(asset)
+        return !previous || assetSignature(previous) !== assetSignature(asset)
       })
 
     if (requireTimestampChange && !hasChanged) return false
@@ -138,8 +144,8 @@ function MapPage() {
     setError(null)
     try {
       const [zonesResponse, assetsResponse] = await Promise.all([
-        axios.get<FloorMapZone[]>('/api/zones'),
-        axios.get<AssetApiResponse[]>('/api/assets'),
+        axios.get<FloorMapZone[]>('/api/zones', readOptions()),
+        axios.get<AssetApiResponse[]>('/api/assets', readOptions()),
       ])
       setZones(Array.isArray(zonesResponse.data) ? zonesResponse.data : [])
       const nextAssets = Array.isArray(assetsResponse.data)
@@ -147,6 +153,7 @@ function MapPage() {
         : []
       syncAssets(nextAssets, false)
       setLastUpdated(new Date())
+      setRefreshFailed(false)
     } catch {
       setError('Could not load map data. Check connection and try again.')
     } finally {
@@ -163,19 +170,25 @@ function MapPage() {
       if (pollingRef.current) return
       pollingRef.current = true
       try {
-        const { data } = await axios.get<AssetApiResponse[]>('/api/assets')
-        const nextAssets = Array.isArray(data) ? data.map(normalizeAsset) : []
-        syncAssets(nextAssets, true)
+        const { data } = await axios.get<AssetApiResponse[]>(
+          '/api/assets',
+          readOptions(),
+        )
+        // An unexpected body must not replace the map with an empty one.
+        if (!Array.isArray(data)) throw new Error('Unexpected response')
+        syncAssets(data.map(normalizeAsset), true)
         setLastUpdated(new Date())
+        setRefreshFailed(false)
       } catch {
-        // Keep the last good map snapshot during a transient polling failure.
+        // Keep the last good map snapshot, and say that it is getting old.
+        setRefreshFailed(true)
       } finally {
         pollingRef.current = false
       }
     }
     const intervalId = window.setInterval(() => {
       void pollAssets()
-    }, 10_000)
+    }, REFRESH_INTERVAL_MS)
     return () => {
       window.clearInterval(intervalId)
       if (highlightTimeoutRef.current !== null) {
@@ -272,16 +285,9 @@ function MapPage() {
         >
           {fusionRunning ? 'Running fusion…' : 'Run fusion'}
         </button>
-        <span
-          style={{
-            marginLeft: 'auto',
-            color: 'var(--text-3)',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 12,
-          }}
-        >
-          Last updated: {lastUpdated ? lastUpdated.toLocaleTimeString() : '—'}
-        </span>
+        <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
+          <RefreshStatus updatedAt={lastUpdated} failed={refreshFailed} />
+        </div>
       </div>
       {fusionError && (
         <p role="alert" style={{ margin: '0 0 12px', color: 'var(--status-conflict)', fontSize: 13 }}>

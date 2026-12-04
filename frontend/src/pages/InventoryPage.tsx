@@ -1,6 +1,7 @@
 import axios from 'axios'
-import { useEffect, useState } from 'react'
 import AlertQueue from '../components/AlertQueue'
+import RefreshStatus from '../components/RefreshStatus'
+import { readOptions, usePolled } from '../polling'
 
 type InventoryRow = {
   zone_name: string
@@ -63,38 +64,30 @@ function expectList<T>(data: unknown): T[] {
   return data as T[]
 }
 
-function InventoryPage() {
-  const [rows, setRows] = useState<InventoryRow[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
-  const [transfers, setTransfers] = useState<Transfer[] | null>(null)
-  const [transfersError, setTransfersError] = useState(false)
+const loadInventory = async (signal: AbortSignal) =>
+  expectList<InventoryRow>(
+    (await axios.get<InventoryRow[]>('/api/inventory', readOptions(signal))).data,
+  )
 
-  useEffect(() => {
-    const controller = new AbortController()
-    axios
-      .get<InventoryRow[]>('/api/inventory', { signal: controller.signal })
-      .then(({ data }) => {
-        setRows(expectList<InventoryRow>(data))
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setError(true)
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
-    axios
-      .get<Transfer[]>('/api/inventory/recommendations', {
-        signal: controller.signal,
-      })
-      .then(({ data }) => {
-        setTransfers(expectList<Transfer>(data))
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setTransfersError(true)
-      })
-    return () => controller.abort()
-  }, [])
+const loadTransfers = async (signal: AbortSignal) =>
+  expectList<Transfer>(
+    (
+      await axios.get<Transfer[]>(
+        '/api/inventory/recommendations',
+        readOptions(signal),
+      )
+    ).data,
+  )
+
+function InventoryPage() {
+  const inventory = usePolled(loadInventory)
+  const recommended = usePolled(loadTransfers)
+  const rows = inventory.data ?? []
+  const loading = inventory.loading
+  // A failed refresh keeps the table; only a page that never loaded is an error.
+  const error = inventory.failed && inventory.data === null
+  const transfers = recommended.data
+  const transfersError = recommended.failed && transfers === null
 
   const total = (field: (typeof countColumns)[number][0]) =>
     rows.reduce((sum, row) => sum + row[field], 0)
@@ -104,10 +97,16 @@ function InventoryPage() {
   return (
     <section>
       <h1 style={titleStyle}>Inventory</h1>
+      <RefreshStatus updatedAt={inventory.updatedAt} failed={inventory.failed} />
       {error && (
-        <p role="alert" style={stateMessageStyle}>
-          Could not load inventory. Check connection and try again.
-        </p>
+        <div role="alert" style={stateMessageStyle}>
+          <p style={{ margin: '0 0 12px' }}>
+            Could not load inventory. Check connection and try again.
+          </p>
+          <button type="button" onClick={inventory.retry} style={retryStyle}>
+            Retry
+          </button>
+        </div>
       )}
       {!error && !loading && rows.length === 0 && (
         <p style={stateMessageStyle}>
@@ -201,8 +200,8 @@ function InventoryPage() {
             </h2>
             {transfersError ? (
               <p role="alert" style={stateMessageStyle}>
-                Could not load recommended transfers. Reload the page to try
-                again.
+                Could not load recommended transfers. They are requested again
+                every 10 seconds.
               </p>
             ) : transfers === null ? (
               <p role="status" style={stateMessageStyle}>
@@ -235,10 +234,11 @@ function InventoryPage() {
           </section>
         </>
       )}
-      {/* Loading the inventory brings alerts up to date, so they load after it. */}
+      {/* Loading the inventory brings alerts up to date, so they load after it,
+          and again after each refresh of it. */}
       {!loading && (
         <div style={{ marginTop: 24 }}>
-          <AlertQueue />
+          <AlertQueue refreshWith={inventory.updatedAt?.getTime() ?? 0} />
         </div>
       )}
     </section>
@@ -296,6 +296,16 @@ const skeletonBarStyle = {
   borderRadius: 'var(--radius-sm)',
   background: 'var(--surface-2)',
   opacity: 0.75,
+} as const
+
+const retryStyle = {
+  minHeight: 44,
+  padding: '0 14px',
+  border: '1px solid var(--accent)',
+  borderRadius: 'var(--radius-sm)',
+  background: 'var(--accent)',
+  color: 'var(--surface-1)',
+  cursor: 'pointer',
 } as const
 
 const stateMessageStyle = {

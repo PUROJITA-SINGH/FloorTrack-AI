@@ -1,6 +1,8 @@
 import axios from 'axios'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { changeErrorMessage, postChange } from '../auth'
+import { REFRESH_INTERVAL_MS, readOptions } from '../polling'
+import RefreshStatus from './RefreshStatus'
 
 type AlertItem = {
   id: string
@@ -12,39 +14,68 @@ type AlertItem = {
   status: string
 }
 
-function AlertQueue() {
+type Props = {
+  // Given by a page that brings the alerts up to date itself (the inventory
+  // page): the list is requested again whenever this value changes, and the
+  // queue keeps no timer of its own. Without it the queue polls on its own.
+  refreshWith?: number
+}
+
+function AlertQueue({ refreshWith }: Props) {
   const [alerts, setAlerts] = useState<AlertItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
+  const [refreshFailed, setRefreshFailed] = useState(false)
+  // Counts completed changes, so a list requested before one is not shown after.
+  const changes = useRef(0)
+  const busy = useRef(false)
+  const loaded = useRef(false)
+  const pagePolls = refreshWith !== undefined
   const [busyAlertId, setBusyAlertId] = useState<string | null>(null)
   const [changeError, setChangeError] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
     const fetchAlerts = async () => {
+      if (busy.current) return
+      busy.current = true
+      const changesBefore = changes.current
       try {
         const { data } = await axios.get<AlertItem[]>('/api/alerts', {
           params: { status: 'open' },
-          signal: controller.signal,
+          ...readOptions(controller.signal),
         })
         // An unexpected body must not look like "no alerts".
         if (!Array.isArray(data)) throw new Error('Unexpected response')
-        setAlerts(data)
+        if (controller.signal.aborted) return
+        // An alert dismissed meanwhile would come back, so this list is dropped.
+        if (changes.current === changesBefore) setAlerts(data)
+        loaded.current = true
+        setUpdatedAt(new Date())
         setError(false)
+        setRefreshFailed(false)
       } catch {
-        if (!controller.signal.aborted) setError(true)
+        if (controller.signal.aborted) return
+        // A failed refresh keeps the list; only a queue that never loaded fails.
+        setRefreshFailed(true)
+        if (!loaded.current) setError(true)
       } finally {
+        busy.current = false
         if (!controller.signal.aborted) setLoading(false)
       }
     }
 
     void fetchAlerts()
-    const intervalId = window.setInterval(() => void fetchAlerts(), 30_000)
+    const intervalId = pagePolls
+      ? null
+      : window.setInterval(() => void fetchAlerts(), REFRESH_INTERVAL_MS)
     return () => {
       controller.abort()
-      window.clearInterval(intervalId)
+      busy.current = false
+      if (intervalId !== null) window.clearInterval(intervalId)
     }
-  }, [])
+  }, [refreshWith, pagePolls])
 
   const changeAlert = async (
     alertId: string,
@@ -58,6 +89,7 @@ function AlertQueue() {
         `/api/alerts/${encodeURIComponent(alertId)}/${action}`,
         body,
       )
+      changes.current += 1
       setAlerts((current) => current.filter((alert) => alert.id !== alertId))
     } catch (error) {
       // The list is still correct, so it stays on screen.
@@ -77,6 +109,11 @@ function AlertQueue() {
   return (
     <section aria-label="Open alerts">
       <h2 style={headingStyle}>Open alerts</h2>
+      <RefreshStatus
+        updatedAt={updatedAt}
+        failed={refreshFailed}
+        failureOnly={pagePolls}
+      />
       {loading && (
         <div role="status" aria-label="Loading alerts" style={listStyle}>
           {Array.from({ length: 3 }, (_, index) => (

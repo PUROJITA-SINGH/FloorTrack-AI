@@ -86,4 +86,4 @@ indicator = shortfall_units / forecast_demand   # zero when demand is zero
 The output includes horizon, demand, usable inventory, shortfall units, band, assumptions and `calibrated = false`. Inputs and outputs are persisted for reproducibility.
 
 - Resolved forecast demand: use seeded demand events; MVP forecast handling does not support cancellation events.
-- Resolved live updates: use polling; WebSocket live updates are optional.
+- Resolved live updates: use polling, every 10 seconds for the map, inventory and alerts (see README, Live Updates); WebSocket live updates are optional.

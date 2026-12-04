@@ -175,6 +175,16 @@ Restart the backend after changing it. While no token is set, the backend refuse
 - **Docker Compose:** set `FLOORTRACK_API_TOKEN` in the root `.env`, or in the shell before `docker compose up`. To run simulators against the containers, set the same value in that shell or in `backend/.env`.
 - **Tests and `scripts/prove_clean_rebuild.py`:** no setup needed; each uses its own token.
 
+### Live Updates (polling)
+
+The map, the inventory table, the recommended transfers and the open alerts refresh by polling: the page asks the API again **every 10 seconds** (`REFRESH_SECONDS` in `frontend/src/polling.ts`). A change made elsewhere, such as a confirmed status or a new alert, appears within about 10 seconds plus the time the request takes (measured in Chromium on Linux: 9.9 to 10.0 seconds with the backend on the same machine). The inventory page requests the alerts again only after its own refresh finishes, because reading the inventory brings open PAR alerts up to date.
+
+- The map and inventory pages show "Refreshes every 10 seconds" and when they were last updated. The alert list on the inventory page follows the inventory refresh.
+- A request that does not answer is given up after 8 seconds. A page that never loaded shows an error with a Retry button and keeps trying every 10 seconds.
+- If a refresh fails, the page keeps the data it has and says that the latest refresh failed and from when the data is. It does not show an empty page.
+- The floor plan (zones), the Sensor Health page and the Forecast page load when opened and are not polled; reload the page, or use its Refresh button where it has one.
+- Polling is the choice for the first demo. WebSocket updates are optional and not built.
+
 ---
 
 ## 4. Running Tests
