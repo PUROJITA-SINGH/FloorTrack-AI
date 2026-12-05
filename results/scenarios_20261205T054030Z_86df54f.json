@@ -1,0 +1,333 @@
+{
+  "result": "PASS",
+  "started_at": "2026-12-05T05:40:30.458715+00:00",
+  "finished_at": "2026-12-05T05:41:00.143556+00:00",
+  "commit": "86df54f",
+  "uncommitted_changes": false,
+  "database": "floortrack_proof",
+  "scenarios_passed": 11,
+  "scenarios_total": 11,
+  "steps": [
+    {
+      "step": "reset database",
+      "status": "PASS",
+      "detail": "public schema dropped and recreated"
+    },
+    {
+      "step": "migrate",
+      "status": "PASS",
+      "detail": "revision 0002_status_confirmed_at"
+    },
+    {
+      "step": "seed",
+      "status": "PASS",
+      "detail": "Seeded City Hospital with one floor, six zones, 13 unknown-status pumps, 13 BLE tags (including P-042/TAG-042), four gateways, three cameras, three PAR levels, and 10 demand events."
+    },
+    {
+      "step": "start backend",
+      "status": "PASS",
+      "detail": "healthy at http://127.0.0.1:54912"
+    },
+    {
+      "step": "verify seed",
+      "status": "PASS",
+      "detail": "13 assets, all status_unknown, none confirmed"
+    },
+    {
+      "step": "confirm availability",
+      "status": "PASS",
+      "detail": "12 confirmed, P-009 left unconfirmed"
+    },
+    {
+      "step": "backend log",
+      "status": "PASS",
+      "detail": "no unhandled errors"
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario": "normal_movement",
+      "result": "PASS",
+      "started_at": "2026-12-05T05:40:43.161778+00:00",
+      "seconds": 1.36,
+      "exit_code": 0,
+      "command": "python simulators/run_scenario.py --scenario normal_movement",
+      "description": "P-001 moves from Ward A to Ward B with agreeing camera and BLE observations.",
+      "expected": {
+        "decision_status": "confirmed",
+        "zone_name": "Ward B",
+        "camera_and_ble_agree": true
+      },
+      "asset_code": "P-001",
+      "observed": {
+        "code": "P-001",
+        "zone": "Ward B",
+        "confidence": 0.8535,
+        "confidence_band": "high",
+        "decision_status": "confirmed",
+        "camera_zone": "Ward B",
+        "ble_zone": "Ward B",
+        "operational_status": "available",
+        "status_source": "user"
+      },
+      "simulator_output": "/api/v1/events/camera: HTTP 201 {'status': 'accepted', 'event_id': 'sim-camera-normal_movement-c2644e27-110f-49e3-8e73-45a252dbe8d4', 'detections_count': 1}\n/api/v1/events/camera: HTTP 201 {'status': 'accepted', 'event_id': 'sim-camera-normal_movement-89299164-e10a-473d-9483-dd4d0517b610', 'detections_count': 1}\n/api/v1/events/ble: HTTP 201 {'status': 'accepted', 'event_id': 'sim-ble-normal_movement-f91e73dc-19ac-4bb6-8c35-1d685f79161d', 'readings_count': 2}\n/api/v1/events/ble: HTTP 201 {'status': 'accepted', 'event_id': 'sim-ble-normal_movement-9eab52b2-f5ad-4113-95fe-e7156a99456b', 'readings_count': 2}\n/api/v1/fusion/run: HTTP 200 {'processed': 1, 'results': [{'asset_id': '98176dfc-689e-4fbb-8d0f-25908b9d5950', 'decision_status': 'confirmed', 'confidence_band': 'high', 'zone_id': '5e73a176-591e-4f01-8bad-4d170eda6eb9', 'reason': 'Camera and BLE agree on 5e73a176-591e-4f01-8bad-4d170eda6eb9 (confidence 0.85, high band)', 'review_state': None, 'review_alert_id': None, 'camera_zone_id': '5e73a176-591e-4f01-8bad-4d170eda6eb9', 'ble_zone_id': '5e73a176-591e-4f01-8bad-4d170eda6eb9', 'evidence_links': [{'source': 'camera', 'event_id': 'sim-camera-normal_movement-c2644e27-110f-49e3-8e73-45a252dbe8d4', 'href': '/api/v1/events/sim-camera-normal_movement-c2644e27-110f-49e3-8e73-45a252dbe8d4'}, {'source': 'camera', 'event_id': 'sim-camera-normal_movement-89299164-e10a-473d-9483-dd4d0517b610', 'href': '/api/v1/events/sim-camera-normal_movement-89299164-e10a-473d-9483-dd4d0517b610'}, {'source': 'ble', 'event_id': 'sim-ble-normal_movement-9eab52b2-f5ad-4113-95fe-e7156a99456b', 'href': '/api/v1/events/sim-ble-normal_movement-9eab52b2-f5ad-4113-95fe-e7156a99456b'}], 'gateway_count': 2, 'rssi_spread': 0.0, 'calibration': {'tx_power': -59.0, 'path_loss_exponent': 2.0, 'note': 'site-simulated', 'gateway_coordinates': {'5eefc2ba-258b-4889-afa2-99574d2dc3a8': {'x': 10.0, 'y': 90.0}, '41473252-a3db-4074-9884-0439cab9fc64': {'x': 90.0, 'y': 90.0}, '51e53b93-360f-4294-a026-5c3760154d65': {'x': 10.0, 'y': 10.0}, '61edee74-884d-4e02-b946-a4bd1383917e': {'x': 90.0, 'y': 10.0}}}, 'status': 'fused'}]}\nnormal_movement expected: {\"camera_and_ble_agree\": true, \"decision_status\": \"confirmed\", \"zone_name\": \"Ward B\"}\nnormal_movement actual:   {\"camera_and_ble_agree\": true, \"decision_status\": \"confirmed\", \"zone_name\": \"Ward B\"}"
+    },
+    {
+      "scenario": "agreement",
+      "result": "PASS",
+      "started_at": "2026-12-05T05:40:45.223186+00:00",
+      "seconds": 1.23,
+      "exit_code": 0,
+      "command": "python simulators/run_scenario.py --scenario agreement",
+      "description": "Camera and multi-gateway BLE agree that P-002 is in Ward A.",
+      "expected": {
+        "decision_status": "confirmed",
+        "zone_name": "Ward A",
+        "camera_and_ble_agree": true
+      },
+      "asset_code": "P-002",
+      "observed": {
+        "code": "P-002",
+        "zone": "Ward A",
+        "confidence": 0.915,
+        "confidence_band": "high",
+        "decision_status": "confirmed",
+        "camera_zone": "Ward A",
+        "ble_zone": "Ward A",
+        "operational_status": "available",
+        "status_source": "user"
+      },
+      "simulator_output": "/api/v1/events/camera: HTTP 201 {'status': 'accepted', 'event_id': 'sim-camera-agreement-911f9929-d902-42e3-b546-6fa322aee36d', 'detections_count': 1}\n/api/v1/events/ble: HTTP 201 {'status': 'accepted', 'event_id': 'sim-ble-agreement-d166de37-8475-4d0e-9d53-62cb13b78baa', 'readings_count': 2}\n/api/v1/fusion/run: HTTP 200 {'processed': 1, 'results': [{'asset_id': '0aab159a-d68d-45b4-a2e3-44dce2222831', 'decision_status': 'confirmed', 'confidence_band': 'high', 'zone_id': '6d1d3e2b-5d31-4244-a249-7268c006fcf1', 'reason': 'Camera and BLE agree on 6d1d3e2b-5d31-4244-a249-7268c006fcf1 (confidence 0.92, high band)', 'review_state': None, 'review_alert_id': None, 'camera_zone_id': '6d1d3e2b-5d31-4244-a249-7268c006fcf1', 'ble_zone_id': '6d1d3e2b-5d31-4244-a249-7268c006fcf1', 'evidence_links': [{'source': 'camera', 'event_id': 'sim-camera-agreement-911f9929-d902-42e3-b546-6fa322aee36d', 'href': '/api/v1/events/sim-camera-agreement-911f9929-d902-42e3-b546-6fa322aee36d'}, {'source': 'ble', 'event_id': 'sim-ble-agreement-d166de37-8475-4d0e-9d53-62cb13b78baa', 'href': '/api/v1/events/sim-ble-agreement-d166de37-8475-4d0e-9d53-62cb13b78baa'}], 'gateway_count': 2, 'rssi_spread': 30.0, 'calibration': {'tx_power': -59.0, 'path_loss_exponent': 2.0, 'note': 'site-simulated', 'gateway_coordinates': {'5eefc2ba-258b-4889-afa2-99574d2dc3a8': {'x': 10.0, 'y': 90.0}, '41473252-a3db-4074-9884-0439cab9fc64': {'x': 90.0, 'y': 90.0}, '51e53b93-360f-4294-a026-5c3760154d65': {'x': 10.0, 'y': 10.0}, '61edee74-884d-4e02-b946-a4bd1383917e': {'x': 90.0, 'y': 10.0}}}, 'status': 'fused'}]}\nagreement expected: {\"camera_and_ble_agree\": true, \"decision_status\": \"confirmed\", \"zone_name\": \"Ward A\"}\nagreement actual:   {\"camera_and_ble_agree\": true, \"decision_status\": \"confirmed\", \"zone_name\": \"Ward A\"}"
+    },
+    {
+      "scenario": "camera_occlusion",
+      "result": "PASS",
+      "started_at": "2026-12-05T05:40:47.158264+00:00",
+      "seconds": 0.91,
+      "exit_code": 0,
+      "command": "python simulators/run_scenario.py --scenario camera_occlusion",
+      "description": "Camera observes no positive detection; multi-gateway BLE provides the zone evidence.",
+      "expected": {
+        "decision_status": "confirmed",
+        "zone_name": "Ward B",
+        "camera_zone_id": null,
+        "ble_zone_present": true
+      },
+      "asset_code": "P-003",
+      "observed": {
+        "code": "P-003",
+        "zone": "Ward B",
+        "confidence": 0.3775,
+        "confidence_band": "low",
+        "decision_status": "confirmed",
+        "camera_zone": null,
+        "ble_zone": "Ward B",
+        "operational_status": "available",
+        "status_source": "user"
+      },
+      "simulator_output": "/api/v1/events/ble: HTTP 201 {'status': 'accepted', 'event_id': 'sim-ble-camera_occlusion-45f9966d-e2ea-43f9-8093-82133219c18d', 'readings_count': 2}\n/api/v1/fusion/run: HTTP 200 {'processed': 1, 'results': [{'asset_id': '3096f6fa-f73d-47cb-bb14-5d0b81a77460', 'decision_status': 'confirmed', 'confidence_band': 'low', 'zone_id': '5e73a176-591e-4f01-8bad-4d170eda6eb9', 'reason': 'BLE evidence available (low band)', 'review_state': None, 'review_alert_id': None, 'camera_zone_id': None, 'ble_zone_id': '5e73a176-591e-4f01-8bad-4d170eda6eb9', 'evidence_links': [{'source': 'ble', 'event_id': 'sim-ble-camera_occlusion-45f9966d-e2ea-43f9-8093-82133219c18d', 'href': '/api/v1/events/sim-ble-camera_occlusion-45f9966d-e2ea-43f9-8093-82133219c18d'}], 'gateway_count': 2, 'rssi_spread': 0.0, 'calibration': {'tx_power': -59.0, 'path_loss_exponent': 2.0, 'note': 'site-simulated', 'gateway_coordinates': {'5eefc2ba-258b-4889-afa2-99574d2dc3a8': {'x': 10.0, 'y': 90.0}, '41473252-a3db-4074-9884-0439cab9fc64': {'x': 90.0, 'y': 90.0}, '51e53b93-360f-4294-a026-5c3760154d65': {'x': 10.0, 'y': 10.0}, '61edee74-884d-4e02-b946-a4bd1383917e': {'x': 90.0, 'y': 10.0}}}, 'status': 'fused'}]}\ncamera_occlusion expected: {\"ble_zone_present\": true, \"camera_zone_id\": null, \"decision_status\": \"confirmed\", \"zone_name\": \"Ward B\"}\ncamera_occlusion actual:   {\"ble_zone_present\": true, \"camera_zone_id\": null, \"decision_status\": \"confirmed\", \"zone_name\": \"Ward B\"}"
+    },
+    {
+      "scenario": "ble_signal_bleeding",
+      "result": "PASS",
+      "started_at": "2026-12-05T05:40:48.785564+00:00",
+      "seconds": 1.18,
+      "exit_code": 0,
+      "command": "python simulators/run_scenario.py --scenario ble_signal_bleeding",
+      "description": "Camera reports Ward A while BLE signal bleeding estimates Ward B; this must require review.",
+      "expected": {
+        "decision_status": "sensor_disagreement",
+        "review_state": "needs_review",
+        "camera_zone_name": "Ward A",
+        "ble_zone_name": "Ward B",
+        "review_alert_required": true
+      },
+      "asset_code": "P-004",
+      "observed": {
+        "code": "P-004",
+        "zone": "Ward A",
+        "confidence": 0.6625,
+        "confidence_band": "medium",
+        "decision_status": "sensor_disagreement",
+        "camera_zone": "Ward A",
+        "ble_zone": "Ward B",
+        "operational_status": "available",
+        "status_source": "user"
+      },
+      "simulator_output": "/api/v1/events/camera: HTTP 201 {'status': 'accepted', 'event_id': 'sim-camera-ble_signal_bleeding-3482f24c-3338-4845-ae22-eff1194328e9', 'detections_count': 1}\n/api/v1/events/ble: HTTP 201 {'status': 'accepted', 'event_id': 'sim-ble-ble_signal_bleeding-8dbcde58-afb5-4280-9e76-889f3f73e32f', 'readings_count': 2}\n/api/v1/fusion/run: HTTP 200 {'processed': 1, 'results': [{'asset_id': '70677523-379b-43ee-b23b-ec8a57e28158', 'decision_status': 'sensor_disagreement', 'confidence_band': 'medium', 'zone_id': '6d1d3e2b-5d31-4244-a249-7268c006fcf1', 'reason': 'Sensor disagreement: camera reports Ward A, BLE reports Ward B (confidence 0.66, medium band)', 'review_state': 'needs_review', 'review_alert_id': '618ea1ea-624a-4f6b-b96c-1a5ceac7708a', 'camera_zone_id': '6d1d3e2b-5d31-4244-a249-7268c006fcf1', 'ble_zone_id': '5e73a176-591e-4f01-8bad-4d170eda6eb9', 'evidence_links': [{'source': 'camera', 'event_id': 'sim-camera-ble_signal_bleeding-3482f24c-3338-4845-ae22-eff1194328e9', 'href': '/api/v1/events/sim-camera-ble_signal_bleeding-3482f24c-3338-4845-ae22-eff1194328e9'}, {'source': 'ble', 'event_id': 'sim-ble-ble_signal_bleeding-8dbcde58-afb5-4280-9e76-889f3f73e32f', 'href': '/api/v1/events/sim-ble-ble_signal_bleeding-8dbcde58-afb5-4280-9e76-889f3f73e32f'}], 'gateway_count': 2, 'rssi_spread': 0.0, 'calibration': {'tx_power': -59.0, 'path_loss_exponent': 2.0, 'note': 'site-simulated', 'gateway_coordinates': {'5eefc2ba-258b-4889-afa2-99574d2dc3a8': {'x': 10.0, 'y': 90.0}, '41473252-a3db-4074-9884-0439cab9fc64': {'x': 90.0, 'y': 90.0}, '51e53b93-360f-4294-a026-5c3760154d65': {'x': 10.0, 'y': 10.0}, '61edee74-884d-4e02-b946-a4bd1383917e': {'x': 90.0, 'y': 10.0}}}, 'status': 'fused'}]}\nble_signal_bleeding expected: {\"ble_zone_name\": \"Ward B\", \"camera_zone_name\": \"Ward A\", \"decision_status\": \"sensor_disagreement\", \"review_alert_required\": true, \"review_state\": \"needs_review\"}\nble_signal_bleeding actual:   {\"ble_zone_name\": \"Ward B\", \"camera_zone_name\": \"Ward A\", \"decision_status\": \"sensor_disagreement\", \"review_alert_required\": true, \"review_state\": \"needs_review\"}"
+    },
+    {
+      "scenario": "ble_tag_failure",
+      "result": "PASS",
+      "started_at": "2026-12-05T05:40:50.700053+00:00",
+      "seconds": 0.9,
+      "exit_code": 0,
+      "command": "python simulators/run_scenario.py --scenario ble_tag_failure",
+      "description": "BLE has no positive readings; camera-only evidence is kept distinct from tag availability.",
+      "expected": {
+        "decision_status": "confirmed",
+        "zone_name": "Ward A",
+        "gateway_count": 0,
+        "availability_unchanged": true
+      },
+      "asset_code": "P-005",
+      "observed": {
+        "code": "P-005",
+        "zone": "Ward A",
+        "confidence": 0.42,
+        "confidence_band": "low",
+        "decision_status": "confirmed",
+        "camera_zone": "Ward A",
+        "ble_zone": null,
+        "operational_status": "available",
+        "status_source": "user"
+      },
+      "simulator_output": "/api/v1/events/camera: HTTP 201 {'status': 'accepted', 'event_id': 'sim-camera-ble_tag_failure-273e32b1-9f1d-414d-a900-7918c4da1793', 'detections_count': 1}\n/api/v1/fusion/run: HTTP 200 {'processed': 1, 'results': [{'asset_id': 'b004358c-4225-4072-8453-d692e1da12f3', 'decision_status': 'confirmed', 'confidence_band': 'low', 'zone_id': '6d1d3e2b-5d31-4244-a249-7268c006fcf1', 'reason': 'Camera evidence available (low band)', 'review_state': None, 'review_alert_id': None, 'camera_zone_id': '6d1d3e2b-5d31-4244-a249-7268c006fcf1', 'ble_zone_id': None, 'evidence_links': [{'source': 'camera', 'event_id': 'sim-camera-ble_tag_failure-273e32b1-9f1d-414d-a900-7918c4da1793', 'href': '/api/v1/events/sim-camera-ble_tag_failure-273e32b1-9f1d-414d-a900-7918c4da1793'}], 'gateway_count': 0, 'rssi_spread': 0.0, 'calibration': {'note': 'site-simulated'}, 'status': 'fused'}]}\nble_tag_failure expected: {\"availability_unchanged\": true, \"decision_status\": \"confirmed\", \"gateway_count\": 0, \"zone_name\": \"Ward A\"}\nble_tag_failure actual:   {\"availability_unchanged\": true, \"decision_status\": \"confirmed\", \"gateway_count\": 0, \"zone_name\": \"Ward A\"}"
+    },
+    {
+      "scenario": "unknown_asset",
+      "result": "PASS",
+      "started_at": "2026-12-05T05:40:52.330867+00:00",
+      "seconds": 0.91,
+      "exit_code": 0,
+      "command": "python simulators/run_scenario.py --scenario unknown_asset",
+      "description": "An unregistered camera identifier is recorded as unknown and is not attached to an asset.",
+      "expected": {
+        "unknown_asset": true,
+        "asset_id": null,
+        "asset_state_created": false
+      },
+      "asset_code": null,
+      "observed": {
+        "inventory_zone_rows": 3
+      },
+      "simulator_output": "/api/v1/events/camera: HTTP 201 {'status': 'accepted', 'event_id': 'sim-camera-unknown_asset-ac762e50-bd72-40a6-b2c4-2e8c4da32ab1', 'detections_count': 1}\nunknown_asset expected: {\"asset_id\": null, \"asset_state_created\": false, \"unknown_asset\": true}\nunknown_asset actual:   {\"asset_id\": null, \"asset_state_created\": false, \"unknown_asset\": true}"
+    },
+    {
+      "scenario": "stale_gateway",
+      "result": "PASS",
+      "started_at": "2026-12-05T05:40:53.255078+00:00",
+      "seconds": 0.88,
+      "exit_code": 0,
+      "command": "python simulators/run_scenario.py --scenario stale_gateway",
+      "description": "A delayed multi-gateway BLE batch is accepted as old evidence and receives a stale confidence result.",
+      "expected": {
+        "decision_status": "stale",
+        "confidence_band": "stale",
+        "gateway_count": 2
+      },
+      "asset_code": "P-006",
+      "observed": {
+        "code": "P-006",
+        "zone": "Ward A",
+        "confidence": 0.16,
+        "confidence_band": "stale",
+        "decision_status": "stale",
+        "camera_zone": null,
+        "ble_zone": "Ward A",
+        "operational_status": "available",
+        "status_source": "user"
+      },
+      "simulator_output": "/api/v1/events/ble: HTTP 201 {'status': 'accepted', 'event_id': 'sim-ble-stale_gateway-109cd200-2c08-48e0-bcfe-50eb19f38c7f', 'readings_count': 2}\n/api/v1/fusion/run: HTTP 200 {'processed': 1, 'results': [{'asset_id': 'a7001563-e11c-482f-b542-0d24c91be314', 'decision_status': 'stale', 'confidence_band': 'stale', 'zone_id': '6d1d3e2b-5d31-4244-a249-7268c006fcf1', 'reason': 'Evidence is stale (confidence 0.16, stale band)', 'review_state': None, 'review_alert_id': None, 'camera_zone_id': None, 'ble_zone_id': '6d1d3e2b-5d31-4244-a249-7268c006fcf1', 'evidence_links': [{'source': 'ble', 'event_id': 'sim-ble-stale_gateway-109cd200-2c08-48e0-bcfe-50eb19f38c7f', 'href': '/api/v1/events/sim-ble-stale_gateway-109cd200-2c08-48e0-bcfe-50eb19f38c7f'}], 'gateway_count': 2, 'rssi_spread': 30.0, 'calibration': {'tx_power': -59.0, 'path_loss_exponent': 2.0, 'note': 'site-simulated', 'gateway_coordinates': {'5eefc2ba-258b-4889-afa2-99574d2dc3a8': {'x': 10.0, 'y': 90.0}, '41473252-a3db-4074-9884-0439cab9fc64': {'x': 90.0, 'y': 90.0}, '51e53b93-360f-4294-a026-5c3760154d65': {'x': 10.0, 'y': 10.0}, '61edee74-884d-4e02-b946-a4bd1383917e': {'x': 90.0, 'y': 10.0}}}, 'status': 'fused'}]}\nstale_gateway expected: {\"confidence_band\": \"stale\", \"decision_status\": \"stale\", \"gateway_count\": 2}\nstale_gateway actual:   {\"confidence_band\": \"stale\", \"decision_status\": \"stale\", \"gateway_count\": 2}"
+    },
+    {
+      "scenario": "shortage_surge",
+      "result": "PASS",
+      "started_at": "2026-12-05T05:40:54.888659+00:00",
+      "seconds": 0.65,
+      "exit_code": 0,
+      "command": "python simulators/run_scenario.py --scenario shortage_surge",
+      "description": "A public demand event raises Ward A demand to a reproducible surge target and the API reports its usable supply.",
+      "expected": {
+        "demand_at_least": 100,
+        "band": "critical",
+        "demand_and_usable_supply_reported": true
+      },
+      "asset_code": "P-007",
+      "observed": {
+        "code": "P-007",
+        "zone": null,
+        "confidence": null,
+        "confidence_band": null,
+        "decision_status": null,
+        "camera_zone": null,
+        "ble_zone": null,
+        "operational_status": "available",
+        "status_source": "user"
+      },
+      "simulator_output": "/api/v1/events/demand: HTTP 201 {'status': 'accepted', 'zone_id': '6d1d3e2b-5d31-4244-a249-7268c006fcf1', 'asset_type_id': '4f832e8c-e139-4fb7-85ea-c11f5cd61865', 'demand_count': 97, 'event_date': '2026-12-05'}\nshortage_surge expected: {\"band\": \"critical\", \"demand_and_usable_supply_reported\": true, \"demand_at_least\": 100}\nshortage_surge actual:   {\"band\": \"critical\", \"demand\": 100, \"demand_and_usable_supply_reported\": true, \"demand_at_least\": 100}"
+    },
+    {
+      "scenario": "excess_inventory",
+      "result": "PASS",
+      "started_at": "2026-12-05T05:40:56.277146+00:00",
+      "seconds": 0.66,
+      "exit_code": 0,
+      "command": "python simulators/run_scenario.py --scenario excess_inventory",
+      "description": "Read the surplus recommendation endpoint without changing any asset availability.",
+      "expected": {
+        "availability_unchanged": true,
+        "recommendations_are_drafts": true
+      },
+      "asset_code": null,
+      "observed": {
+        "inventory_zone_rows": 3
+      },
+      "simulator_output": "excess_inventory expected: {\"availability_unchanged\": true, \"recommendations_are_drafts\": true}\nexcess_inventory actual:   {\"availability_unchanged\": true, \"recommendation_count\": 0, \"recommendations_are_drafts\": true}"
+    },
+    {
+      "scenario": "camera_silent",
+      "result": "PASS",
+      "started_at": "2026-12-05T05:40:56.969535+00:00",
+      "seconds": 0.6,
+      "exit_code": 0,
+      "command": "python simulators/run_scenario.py --scenario camera_silent",
+      "description": "No sensor events are sent; fusion may update coverage but must not change P-008 asset state.",
+      "expected": {
+        "status": "camera_silent",
+        "state_changed": false,
+        "location_confidence_and_availability_unchanged": true
+      },
+      "asset_code": "P-008",
+      "observed": {
+        "code": "P-008",
+        "zone": null,
+        "confidence": null,
+        "confidence_band": null,
+        "decision_status": null,
+        "camera_zone": null,
+        "ble_zone": null,
+        "operational_status": "available",
+        "status_source": "user"
+      },
+      "simulator_output": "/api/v1/fusion/run: HTTP 200 {'processed': 1, 'results': [{'asset_id': '55c8c251-eebb-4458-9730-4842b826d8db', 'decision_status': None, 'confidence_band': None, 'zone_id': None, 'reason': None, 'review_state': None, 'review_alert_id': None, 'camera_zone_id': None, 'ble_zone_id': None, 'evidence_links': [], 'gateway_count': 0, 'rssi_spread': 0.0, 'calibration': {'note': 'site-simulated'}, 'status': 'camera_silent', 'state_changed': False, 'coverage': 0.0, 'camera_last_seen': None}]}\ncamera_silent expected: {\"location_confidence_and_availability_unchanged\": true, \"state_changed\": false, \"status\": \"camera_silent\"}\ncamera_silent actual:   {\"location_confidence_and_availability_unchanged\": true, \"state_changed\": false, \"status\": \"camera_silent\"}"
+    },
+    {
+      "scenario": "status_never_confirmed",
+      "result": "PASS",
+      "started_at": "2026-12-05T05:40:58.308486+00:00",
+      "seconds": 0.97,
+      "exit_code": 0,
+      "command": "python simulators/run_scenario.py --scenario status_never_confirmed",
+      "description": "Camera locates P-009, but no status write is made; availability remains status_unknown and unusable.",
+      "expected": {
+        "operational_status": "status_unknown",
+        "usable_count_excludes_asset": true,
+        "status_write_made": false
+      },
+      "asset_code": "P-009",
+      "observed": {
+        "code": "P-009",
+        "zone": "Ward A",
+        "confidence": 0.414,
+        "confidence_band": "low",
+        "decision_status": "confirmed",
+        "camera_zone": "Ward A",
+        "ble_zone": null,
+        "operational_status": "status_unknown",
+        "status_source": "workflow_adapter"
+      },
+      "simulator_output": "/api/v1/events/camera: HTTP 201 {'status': 'accepted', 'event_id': 'sim-camera-status_never_confirmed-89b76d75-ea54-48e9-be6e-7581d0900606', 'detections_count': 1}\n/api/v1/fusion/run: HTTP 200 {'processed': 1, 'results': [{'asset_id': 'c71fa464-b54b-4579-a256-1a6c36bdeab4', 'decision_status': 'confirmed', 'confidence_band': 'low', 'zone_id': '6d1d3e2b-5d31-4244-a249-7268c006fcf1', 'reason': 'Camera evidence available (low band)', 'review_state': None, 'review_alert_id': None, 'camera_zone_id': '6d1d3e2b-5d31-4244-a249-7268c006fcf1', 'ble_zone_id': None, 'evidence_links': [{'source': 'camera', 'event_id': 'sim-camera-status_never_confirmed-89b76d75-ea54-48e9-be6e-7581d0900606', 'href': '/api/v1/events/sim-camera-status_never_confirmed-89b76d75-ea54-48e9-be6e-7581d0900606'}], 'gateway_count': 0, 'rssi_spread': 0.0, 'calibration': {'note': 'site-simulated'}, 'status': 'fused'}]}\nstatus_never_confirmed expected: {\"operational_status\": \"status_unknown\", \"status_write_made\": false, \"usable_count_excludes_asset\": true}\nstatus_never_confirmed actual:   {\"operational_status\": \"status_unknown\", \"status_write_made\": false, \"usable_count_excludes_asset\": true}"
+    }
+  ]
+}

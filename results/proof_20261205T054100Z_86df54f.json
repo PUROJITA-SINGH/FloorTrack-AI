@@ -1,0 +1,92 @@
+{
+  "result": "PASS",
+  "started_at": "2026-12-05T05:41:00.998422+00:00",
+  "finished_at": "2026-12-05T05:41:23.294971+00:00",
+  "commit": "86df54f",
+  "uncommitted_changes": false,
+  "database": "floortrack_proof",
+  "scenarios_passed": 8,
+  "scenarios_total": 8,
+  "steps": [
+    {
+      "step": "reset database",
+      "status": "PASS",
+      "detail": "public schema dropped and recreated"
+    },
+    {
+      "step": "migrate",
+      "status": "PASS",
+      "detail": "revision 0002_status_confirmed_at"
+    },
+    {
+      "step": "seed",
+      "status": "PASS",
+      "detail": "Seeded City Hospital with one floor, six zones, 13 unknown-status pumps, 13 BLE tags (including P-042/TAG-042), four gateways, three cameras, three PAR levels, and 10 demand events."
+    },
+    {
+      "step": "start backend",
+      "status": "PASS",
+      "detail": "healthy at http://127.0.0.1:54965"
+    },
+    {
+      "step": "verify seed",
+      "status": "PASS",
+      "detail": "13 assets, all status_unknown, none confirmed"
+    },
+    {
+      "step": "write token",
+      "status": "PASS",
+      "detail": "18 write routes refused a missing and a wrong token"
+    },
+    {
+      "step": "confirm availability",
+      "status": "PASS",
+      "detail": "12 confirmed, P-009 left unconfirmed"
+    },
+    {
+      "step": "scenario: agreement",
+      "status": "PASS",
+      "detail": "P-002 confirmed in Ward A, band high"
+    },
+    {
+      "step": "scenario: conflict",
+      "status": "PASS",
+      "detail": "P-004 sensor_disagreement, band medium"
+    },
+    {
+      "step": "scenario: tag failure (camera-only)",
+      "status": "PASS",
+      "detail": "P-005 camera-only in Ward A, band low"
+    },
+    {
+      "step": "scenario: camera silent",
+      "status": "PASS",
+      "detail": "P-008 unchanged"
+    },
+    {
+      "step": "scenario: unknown asset",
+      "status": "PASS",
+      "detail": "detection recorded as unknown; no asset created or changed"
+    },
+    {
+      "step": "scenario: status never confirmed",
+      "status": "PASS",
+      "detail": "P-009 located but not usable (Ward A usable 3)"
+    },
+    {
+      "step": "scenario: status expiry",
+      "status": "PASS",
+      "detail": "P-011 expired once; location kept; usable count -1"
+    },
+    {
+      "step": "scenario: single gateway",
+      "status": "PASS",
+      "detail": "evidence stored; no position estimate and no state change"
+    },
+    {
+      "step": "backend log",
+      "status": "PASS",
+      "detail": "no unhandled errors"
+    }
+  ]
+}
