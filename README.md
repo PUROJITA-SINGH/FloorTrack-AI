@@ -13,15 +13,53 @@ The research policy is in `docs/canonical/06_RESEARCH_AND_EVIDENCE.md`:
 - **Assumption** means a simulated input or implementation choice, not a measured hospital outcome.
 - **Unverified** means evidence is missing or the check was not run.
 
-No market, utilization, search-time, cost-saving, accuracy, or competitor-performance claim is made here. Related-work wording, with its scope and date, is in `docs/STATUS_REPORT.md`. See `docs/STATUS_REPORT.md` for the current evidence status; it is not a final demo-rehearsal sign-off.
+No market, utilization, search-time, cost-saving, accuracy, or competitor-performance claim is made here. Related-work wording, with its scope and date, is in `docs/STATUS_REPORT.md`. `docs/STATUS_REPORT.md` holds the current evidence status, the Definition of Done table and what was not checked.
 
 ## Scope and prototype limits
 
-The seed creates one demo floor, six zones, thirteen infusion pumps, four BLE gateways, three cameras, three PAR thresholds, and ten demand events. **[Measured software seed check]** The included proof record `results/proof_20261204T035421Z_3cf727b.json` records the seed check and 8/8 proof scenarios at commit `3cf727b` on 2026-12-04. These are synthetic demo records, not observations from a hospital.
+The seed creates one demo floor, six zones, thirteen infusion pumps, four BLE gateways, three cameras, three PAR thresholds, and ten demand events. **[Measured software seed check]** The proof records in `results/` record the seed check and 8 proof scenarios; each file names its date and commit. These are synthetic demo records, not observations from a hospital.
 
 The seed leaves every pump `status_unknown`. Sensors, simulators, BLE ingestion, and bulk imports never set operational availability; the seed inserts only `status_unknown`. Only `POST /api/v1/assets/{asset_id}/operational-status` can record a status confirmation, with source, actor or adapter, reason, and history.
 
 The prototype provides zone-level estimates only. It does not claim room-level or sub-metre accuracy. Confidence is an uncalibrated evidence score, not a probability. The forecast is a deterministic shortfall indicator with `calibrated=false`, not a probability. There is no real hardware, real hospital data, clinical validation, clinical use, or production authentication.
+
+## Screenshots
+
+Taken by the project owner on Windows on 2026-12-05 at commit `58fd06d`, during an untimed practice run of `docs/DEMO_SCRIPT.md`. All data is synthetic. There is no current screenshot of the floor map.
+
+**An unconfirmed pump: location unknown, availability not confirmed**
+
+![Unconfirmed asset](docs/screenshots/01-asset-unconfirmed.png)
+
+**Sensor Health with no heartbeats received** (5 of the 7 devices are in view)
+
+![Sensor health](docs/screenshots/02-sensor-health.png)
+
+**Camera and BLE disagree; the location is not moved to the BLE zone**
+
+![Sensor disagreement](docs/screenshots/03-sensor-disagreement.png)
+
+**Availability confirmed by a named user**
+
+![Confirm availability](docs/screenshots/04-confirm-availability.png)
+
+**Located by camera, never confirmed**
+
+![Never confirmed](docs/screenshots/05-never-confirmed.png)
+
+**Inventory against PAR**
+
+![Inventory](docs/screenshots/06-inventory-par.png)
+
+![Open alerts](docs/screenshots/07-alerts.png)
+
+**Shortage indicator, not a probability**
+
+![Forecast](docs/screenshots/08-forecast.png)
+
+**Scenario output: silence, disagreement, never confirmed**
+
+![Scenario output](docs/screenshots/09-scenario-output.png)
 
 ## Behavior at a glance
 
@@ -108,7 +146,7 @@ npm run build
 Pop-Location
 ```
 
-Replace `<password>` locally; do not share your `.env` files. The test suite includes backend and simulator tests. The last recorded pass counts and the checks that could not be rerun for this handoff are listed in `docs/STATUS_REPORT.md` and `docs/PROGRESS.md`.
+Replace `<password>` locally; do not share your `.env` files. The test suite includes backend and simulator tests. The last recorded pass counts and the checks that were not run are listed in `docs/STATUS_REPORT.md` and `docs/PROGRESS.md`.
 
 After the suite, `scripts/record_scenario_runs.py` (same guard, `floortrack_proof` only) runs all 11 simulator scenarios and writes one record per scenario into `results/`. `docs/TEST_AUDIT.md` shows which invariants were checked by deliberately breaking the code.
 
@@ -122,7 +160,7 @@ It writes a JSON record in `results/`. Do not run it with a different target; it
 
 ## Demo database safety
 
-`backend/scripts/reset_demo.py --confirm` resets the database named by `DATABASE_URL`. It refuses `floortrack_test`, but does not protect the demo database `floortrack`. Do not run it against `floortrack` unless you explicitly intend to erase and reseed that database. A demo rehearsal that needs a pristine state should use a disposable database copy; the normal `run.py` startup is not a reset. See `docs/DEMO_SCRIPT.md` for the controlled walkthrough.
+`backend/scripts/reset_demo.py --confirm` resets the database named by `DATABASE_URL`. It refuses `floortrack_test`, but does not protect the demo database `floortrack`. Do not run it against `floortrack` unless you explicitly intend to erase and reseed that database. The demo script starts from a reset demo database, which erases everything in it; the normal `run.py` startup is not a reset. See `docs/DEMO_SCRIPT.md` for the controlled walkthrough.
 
 ## Main folders
 

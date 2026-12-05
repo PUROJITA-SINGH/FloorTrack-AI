@@ -1,6 +1,6 @@
 # FloorTrack AI - Status report
 
-**As of:** 2026-12-05. **Code under review:** commit `86df54f` (A4/A5 audit, fusion race test, D1 follow-up and E1 rehearsal on top of `7a3679f`), records at `a0a1607`. The Docker check ran at `4cb5b84` and the owner's demo runs at `58fd06d`.
+**As of:** 2026-12-05. **Code under review:** commit `86df54f` (A4/A5 audit, fusion race test, D1 follow-up and E1 rehearsal on top of `7a3679f`), records at `a0a1607`. The Docker check ran at `4cb5b84` and the owner's demo runs at `58fd06d`. Tests, frontend checks and the proof script were last run at `4d9974a` (documents only changed since `86df54f`).
 
 Each row says where the check ran. "Windows" is the project owner's machine (PowerShell, PostgreSQL on port 5432). "Linux" is a sandbox with PostgreSQL 16. Nothing here is a hospital result: all inputs are synthetic.
 
@@ -17,18 +17,19 @@ Each row says where the check ran. "Windows" is the project owner's machine (Pow
 | Demo script against a live stack, twice from fresh clones | **2 of 2 PASS**, identical screen values | Linux, headless Chromium, `results/e1/`, `docs/DEMO_SCRIPT.md` |
 | Docker Compose stack with the nginx proxy, after the C gates | **PASS**, one run: 3 of 3 containers healthy, page and proxy 200, write without token 401 and with token 200 through the proxy, 2 simulator scenarios exit 0 against the containers | Windows, Docker 29.1.3, repository at `4cb5b84`, `docs/PROGRESS.md` (no record file in `results/`) |
 | Demo walkthrough by a person (E1), steps 1 to 9 | **2 timed runs completed**: about 3 min (seconds not recorded; screen recording 3:04) and 3:39; no screen differences from the expected values reported apart from two script wording gaps, now corrected | Windows, owner's report at `58fd06d`, `docs/PROGRESS.md` (no record file in `results/`) |
+| Latest full check: pytest, frontend tests, lint, build, proof script | **271 passed**, **72 passed**, lint 0 warnings and 0 errors, build succeeds, proof **8 of 8** | Windows at `4d9974a`, 2026-12-05; record `results/proof_20261205T070928Z_4d9974a.json` |
 | Test audit A4/A5 | **Done**: 16 deliberate code breaks, 14 caught at once, 1 real gap fixed, 1 equivalent change re-checked | Linux, `docs/TEST_AUDIT.md` |
 | Fusion race regression test | Fails 5 of 5 runs without the row lock, passes with it | Linux, `backend/tests/test_fusion_concurrency.py` |
 | Docs grep: SQLite, untagged figures, YOLO/XGBoost/AoA/OCR as capabilities | Clean: remaining hits are negations or "deferred" | This step (README, NOTES, SCOPE, DEMO_SCRIPT, THRESHOLDS, canonical docs) |
 
 ## What is not verified
 
-- **Limits of the E1 runs.** Times and observations are the owner's report; the recording is kept outside the repository and was not reviewed here. The timed runs had no screenshots (screenshots were taken in an earlier untimed run, also outside the repository). Step 10 was not run.
+- **Limits of the E1 runs.** Times and observations are the owner's report; the screen recording is kept outside the repository and was not reviewed here. The timed runs had no screenshots; those in `docs/screenshots/` come from an earlier untimed run. Step 10 was not run.
 - **Docker Compose** was checked once after the C gates (see the verified table). It was one run on one machine; only 2 of the 11 scenarios and the P-004 screen were run against the containers, and the proof script and the full test suite were not.
 - **Inventory page "stuck loading"** seen once on Windows: not reproduced anywhere; the cause is unknown. Timeouts, a Retry button and 10-second polling are in place.
 - **Related-work claims.** See below.
 - **A few audit rows** (empty BLE batch, ingestion cannot write availability) have tests but were not broken on purpose.
-- Screenshots in `docs/screenshots/` predate the C gates.
+- No current screenshot of the floor map is in `docs/screenshots/`.
 
 ## Related work (competitor wording)
 
@@ -59,8 +60,8 @@ Software only; sensors simulated; one seeded floor, six zones, 13 infusion pumps
 | 15 | OpenAPI title, version, typed responses, matches routes | PASS | `test_openapi.py`, `test_response_contract.py` |
 | 16 | Live updates by polling, documented | PASS | `refresh.test.tsx`, README |
 | 17 | DEMO_SCRIPT, STATUS_REPORT, README match reality; numbers tagged; honest limits | PASS | greps above; demo script followed in the E1 runs, with two wording gaps corrected afterwards |
-| 18 | Demo run twice from clean clones, timed, screenshots, fallback recording | **PASS, with limits** | two timed runs by the owner on Windows (about 3 min; 3:39) and a screen recording of a full run; screenshots come from an untimed run, not the timed ones, so the plan's E1 wording "each ... screenshotted" is not met; the first timed run used a clone that had two interrupted attempts before it |
+| 18 | Demo run twice from clean clones, timed, screenshots, fallback recording | **PASS, with limits** | two timed runs by the owner on Windows (about 3 min; 3:39) and a screen recording of a full run; screenshots (`docs/screenshots/`) come from an untimed run, not the timed ones, so the plan's E1 wording "each ... screenshotted" is not met; the first timed run used a clone that had two interrupted attempts before it |
 
 ## Next steps for the owner
 
-No Definition of Done item is waiting on a run. Optional: retake `docs/screenshots/`, and take screenshots during a timed run if the stricter E1 wording must be met.
+No Definition of Done item is waiting on a run. Optional: add a floor map screenshot, and take screenshots during a timed run if the stricter E1 wording must be met.

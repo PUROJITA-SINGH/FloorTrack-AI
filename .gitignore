@@ -9,3 +9,5 @@ reference/
 backend/data/*.db
 backend/.env
 .env
+*.patch
+*.mp4

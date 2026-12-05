@@ -1,5 +1,7 @@
 # FloorTrack AI: completion plan to "100% finished"
 
+> **Historical plan.** It describes the project as it stood before the work began. For the current state see `docs/STATUS_REPORT.md`.
+
 ## Executive summary
 
 "100% complete" means a new engineer can clone the repo, run one proof script, and watch the system go through the full cycle on **PostgreSQL**. That cycle is drop, migrate, seed, confirm availability through the real endpoint, run the scenarios and assert the results through the API. They can then start the stack with Docker Compose and play the conflict, PAR, shortage and silence scenarios in the UI. The location, availability and coverage views must be honest. Every TRD invariant must be enforced by the database or by a test, and every number in the README, STATUS_REPORT and pitch must be tagged measured, target or literature.

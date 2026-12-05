@@ -73,4 +73,4 @@ Reload the Forecast page. Expected: **0.99 Critical**, Demand 114, usable 1, sho
 Press Ctrl+C in the `run.py` window. It does not reset the database; reset again before the next run.
 
 ## Runs by a person (E1)
-Steps 1 to 9 were run by the project owner on Windows on 2026-12-05; times, interruptions and limits are in `docs/PROGRESS.md`. Step 10 was not part of those runs. After a change to the pages or this script, repeat the runs. Paste the token last before step 1: a screenshot or recording tool may replace the clipboard, and the page checks the token only when a change is made.
+Steps 1 to 9 were run by the project owner on Windows on 2026-12-05; times, interruptions and limits are in `docs/PROGRESS.md`. Step 10 was not part of those runs. Screenshots from the owner's untimed practice run are in `docs/screenshots/`. After a change to the pages or this script, repeat the runs. Paste the token last before step 1: a screenshot or recording tool may replace the clipboard, and the page checks the token only when a change is made.

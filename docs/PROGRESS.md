@@ -167,3 +167,9 @@ D1 files applied to a8c8776. pytest 264 passed; npm test 72 passed; lint and bui
 - Script wording corrected: step 2 shows a long dash for the empty score; step 8 now quotes the whole "No recommended transfers" sentence.
 - Seen and checked in the code, not changed: the drawer's Location history showed "Low confidence" for P-004 while the current band was MEDIUM. Ingesting the camera event starts fusion on its own, which records the move to Ward A with that camera-only decision; a later disagreement records no move. Each history line carries the band of the decision that made the move. (Read from `events.py` and `fusion.py`; not re-run.)
 - Not covered: step 10, and screenshots of the two timed runs.
+
+## Tidy-up and screenshots, 2026-12-05
+- E1 documents committed as `4d9974a`. On the owner's Windows machine at that commit: pytest 271 passed, vitest 72 passed, lint and build clean, proof script 8/8 (`results/proof_20261205T070928Z_4d9974a.json`).
+- `docs/screenshots/` replaced with images from the owner's untimed practice run (`58fd06d`), cropped and combined; no floor map image was supplied. The older images, which predated the C gates, were removed.
+- The owner also gave the file name of a screen recording, `Screen Recording 2026-12-05 122657.mp4`. It stays outside the repository and was not reviewed.
+- Removed unused template files in `frontend/src/assets/`; replaced the template `frontend/README.md`; marked the completion plan as historical.
