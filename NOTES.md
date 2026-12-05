@@ -4,13 +4,11 @@ This file is a navigation aid, not a specification or a claim that every gate is
 
 ## Recorded project state
 
-`docs/PROGRESS.md` records Gates A and B and C1-C8 as completed in earlier runs. The latest included proof artifacts are `results/proof_20261204T033319Z_a978c69.json` and `results/proof_20261204T035421Z_3cf727b.json`; both record 8/8 proof scenarios. This only establishes what those files report, not the current state of a developer machine.
-
-The D1 documentation files were reconciled in an archive-only workspace. The supplied artifact did not contain Git metadata, and this handoff could not run the database-backed suite or Docker. See `docs/STATUS_REPORT.md` and the D1 entry in `docs/PROGRESS.md` for exact outcomes. Do not treat the historical test counts in the progress log as a fresh pass.
+The current state, the Definition of Done table and what each check did not cover are in `docs/STATUS_REPORT.md`; dated evidence is in `docs/PROGRESS.md` and `results/`. Records describe the commit they name, not the current state of a developer machine.
 
 ## Invariant-to-code map
 
-The references below identify implementation and test files. They are not a completed A4/A5 test audit.
+The references below identify implementation and test files. The test-by-test audit is in `docs/TEST_AUDIT.md`.
 
 | Invariant or behavior | Implementation | Test references in this snapshot |
 |---|---|---|
@@ -23,19 +21,14 @@ The references below identify implementation and test files. They are not a comp
 | Typed OpenAPI responses match handlers | `backend/app/schemas.py`, `backend/app/main.py`, `docs/openapi.json` | `backend/tests/test_openapi.py`; `backend/tests/test_response_contract.py` |
 | Frontend polling keeps stale data on refresh failure | `frontend/src/polling.ts`, `frontend/src/pages/MapPage.tsx`, `frontend/src/pages/InventoryPage.tsx` | `frontend/src/refresh.test.tsx` |
 
-An archive-only `pytest --collect-only -q` observed 256 backend test items plus 8 simulator test items (264 total). This is a collection count only, not a pass count, and the missing Git metadata means it has no commit ID. It is not 264 backend-only tests. All test names and counts must be checked against a full current test run before being reported as passing.
+## Open items and known limits
 
-## Open audit and reproduction items
-
-- **A4/A5 audit: OPEN.** The work log describes the added negative tests, but the requested test-by-test mapping to file/function and assertion behavior has not been completed. Do not mark the audit complete from this file.
-- **Fusion same-asset race regression: OPEN.** The regression test requested for the existing race fix has not been added/verified in this handoff.
-- **Inventory page stuck loading: NOT REPRODUCED.** The progress log records load checks on Linux; the original Windows report's cause remains unconfirmed.
+- **Inventory page stuck loading: NOT REPRODUCED.** The cause of the original Windows report is unconfirmed.
 - **Sensor Health Offline state:** expected on the clean seed until a heartbeat arrives. Scenario definitions do not send heartbeats. Offline describes device liveness only; it does not mark an asset missing.
-- **E1: NOT VERIFIED.** Two clean-copy rehearsals, stopwatch timings, screenshots, and fallback screen recording remain manual work.
-- **Docker/Windows in this handoff: NOT VERIFIED.** Historical checks in `docs/PROGRESS.md` are preserved with their dates; they were not repeated here.
+- **E1 and Docker:** each has the limits listed in `docs/STATUS_REPORT.md`.
 
 ## Scope and claims discipline
 
-The canonical PRD/TRD define a software-only prototype with synthetic camera/BLE data and zone-level output; they do not permit room-level/sub-metre accuracy claims or clinical use. The seed/proof record documents one demo floor and infusion pumps as demo data, not hospital observations. Confidence is uncalibrated; forecast returns `calibrated=false`; one shared prototype token is not production authentication. No real hospital data or clinical use is represented. The configured sensors show Offline until heartbeats are supplied. No competitor capability claim is made because no dated competitor search record is present in the supplied artifact.
+The canonical PRD/TRD define a software-only prototype with synthetic camera/BLE data and zone-level output; they do not permit room-level/sub-metre accuracy claims or clinical use. The seed/proof record documents one demo floor and infusion pumps as demo data, not hospital observations. Confidence is uncalibrated; forecast returns `calibrated=false`; one shared prototype token is not production authentication. No real hospital data or clinical use is represented. The configured sensors show Offline until heartbeats are supplied. Related-work wording, with its search scope and date, is in `docs/STATUS_REPORT.md`.
 
 Never infer availability from location, BLE, camera detections, a simulator, or a bulk import. The seed inserts only `status_unknown`; only the operational-status workflow records a usable status.

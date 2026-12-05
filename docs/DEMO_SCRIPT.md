@@ -1,6 +1,6 @@
 # FloorTrack AI - Demo walkthrough
 
-**Status:** matches a real run. The steps below were run twice, one after the other, each from a fresh clone of commit `7a3679f` with a freshly reset demo database, in headless Chromium on Linux (`scripts/e1_rehearsal.py`). Every value quoted here was read from the screen in both runs and was identical; both runs and their timings are in `results/e1/`. That rehearsal was automated, so its timings (about 7 seconds of actions) are not a presenter's timing. The stopwatch run by a person, the screenshots on your own machine and the fallback recording still have to be made by hand (see the end).
+**Status:** matches a real run. The steps below were run twice, one after the other, each from a fresh clone of commit `7a3679f` with a freshly reset demo database, in headless Chromium on Linux (`scripts/e1_rehearsal.py`). Every value quoted here was read from the screen in both runs and was identical; both runs and their timings are in `results/e1/`. That rehearsal was automated, so its timings (about 7 seconds of actions) are not a presenter's timing. Runs by a person are described at the end.
 
 ## Purpose and boundaries
 
@@ -31,7 +31,7 @@ Show uncertainty-aware zone tracking, the separation of location from availabili
 Open <http://localhost:5173>. The map shows six zones and the line "Refreshes every 10 seconds." Paste the token into **Access token for changes** and press **Use token**; the page says "Access token entered." Keep the token out of screenshots.
 
 ### 2. An unconfirmed pump: location and availability are separate
-Search `P-042` and open it. Expected: **Zone unknown**, Confidence **STALE** with "Uncalibrated evidence score: -", and under Operational status **Unknown / Not confirmed**, "Reason: initial seed state". Say: a sensor can say where a pump is, never whether it is ready for patients.
+Search `P-042` and open it. Expected: **Zone unknown**, Confidence **STALE** with "Uncalibrated evidence score: —", and under Operational status **Unknown / Not confirmed**, "Reason: initial seed state". Say: a sensor can say where a pump is, never whether it is ready for patients.
 
 ### 3. Sensor Health
 Open **Sensor health**. Expected: "Devices: 7 offline" (4 gateways and 3 cameras). No heartbeat has arrived and the scenarios send none, so Offline is the correct reading. It does not mark any asset missing and changes no location, band or status.
@@ -58,7 +58,7 @@ In the P-004 drawer press **Confirm available**. Expected: Operational status **
 Press **Run fusion**, search `P-009`. Expected: located in Ward A, availability **Not confirmed**.
 
 ### 8. Inventory
-Open **Inventory**. Expected table after steps 1 to 7: Storage usable 0 of PAR 5 (Deficit of 5); Ward A usable 1, status unknown 1, PAR 10 (Deficit of 9); Ward B usable 0 of PAR 8 (Deficit of 8); total usable 1 of 23. "Recommended transfers" reads "No recommended transfers: no zone has a surplus", because only confirmed pumps count and nothing is in surplus. Open alerts include PAR deficits and "Location review needed". Say: unknown-status pumps never count as usable or as surplus; alerts use neutral wording.
+Open **Inventory**. Expected table after steps 1 to 7: Storage usable 0 of PAR 5 (Deficit of 5); Ward A usable 1, status unknown 1, PAR 10 (Deficit of 9); Ward B usable 0 of PAR 8 (Deficit of 8); total usable 1 of 23. "Recommended transfers" reads "No recommended transfers: no zone has a surplus of the asset type that is needed. The deficits above remain.", because only confirmed pumps count and nothing is in surplus. Open alerts include PAR deficits and "Location review needed". Say: unknown-status pumps never count as usable or as surplus; alerts use neutral wording.
 
 ### 9. Forecast
 Open **Forecast**. Expected: "Shortage indicator - Not a probability", **0.94 Critical**, Demand (7 days) 17, Projected usable 1, Shortfall units 16, **Calibrated false**. Say: a reproducible shortfall ratio of seeded demand against usable supply, not a prediction.
@@ -72,9 +72,5 @@ Reload the Forecast page. Expected: **0.99 Critical**, Demand 114, usable 1, sho
 ## Stop
 Press Ctrl+C in the `run.py` window. It does not reset the database; reset again before the next run.
 
-## Still to do by hand (E1)
-The automated rehearsal does not replace these, which need a person and their machine:
-1. Two full runs on your Windows machine from a clean clone, each timed with a stopwatch, following this script unchanged.
-2. Your own screenshots (the rehearsal screenshots are in the delivered archive, taken in Chromium on Linux).
-3. A fallback screen recording of one full run (the delivered `recording.webm` is a Linux headless recording).
-4. Note any deviation from this script and report it as a bug.
+## Runs by a person (E1)
+Steps 1 to 9 were run by the project owner on Windows on 2026-12-05; times, interruptions and limits are in `docs/PROGRESS.md`. Step 10 was not part of those runs. After a change to the pages or this script, repeat the runs. Paste the token last before step 1: a screenshot or recording tool may replace the clipboard, and the page checks the token only when a change is made.

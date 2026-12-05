@@ -157,3 +157,13 @@ D1 files applied to a8c8776. pytest 264 passed; npm test 72 passed; lint and bui
 - DoD row 7 in `docs/STATUS_REPORT.md` changed from NOT VERIFIED to PASS for this one run. Not run against the containers: the other 9 scenarios, the proof script, pytest, `reset_demo.py` (it targets `backend/.env`, not the container database), and a second run after a rebuild.
 - Incident: the guard in the first command block did not stop the pasted block, so the root `.env` was rewritten with a new random token. The earlier content of that file is unknown; the stack was started with the new token. The root `.env` is gitignored.
 - No code changed. Still open: the human E1 runs (stopwatch, own screenshots, fallback recording).
+
+## E1 demo runs by the owner, 2026-12-05
+- Where: owner's Windows machine, clones at `58fd06d`, demo database reset before the runs. Times and observations are as the owner reported them.
+- Practice run (clone `FloorTrack-run1`): not timed with a stopwatch (about 3 minutes by the owner's estimate), so it does not count. Screenshots were taken in this run. Steps 1 to 9 showed the expected values.
+- Clone `FloorTrack-run2`, two interrupted attempts: (1) the page refused a change at step 5 because the pasted access token was missing or wrong (likely something else on the clipboard; not confirmed); (2) before the restart, the simulator got HTTP 401 because an environment variable left from the Docker check overrode `backend/.env`. Both came from the instructions given for the run, not from a code fault found.
+- Timed run A (same clone, after the interruptions): about 3 min by phone stopwatch, seconds not recorded; screen recording 3:04, token not visible. No deviation reported.
+- Timed run B (fresh clone `FloorTrack-run3`): `camera_silent` exit 0 before the start; 3:39, from the clock and the screen recording; all steps matched.
+- Script wording corrected: step 2 shows a long dash for the empty score; step 8 now quotes the whole "No recommended transfers" sentence.
+- Seen and checked in the code, not changed: the drawer's Location history showed "Low confidence" for P-004 while the current band was MEDIUM. Ingesting the camera event starts fusion on its own, which records the move to Ward A with that camera-only decision; a later disagreement records no move. Each history line carries the band of the decision that made the move. (Read from `events.py` and `fusion.py`; not re-run.)
+- Not covered: step 10, and screenshots of the two timed runs.

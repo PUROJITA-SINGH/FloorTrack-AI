@@ -122,7 +122,7 @@ It writes a JSON record in `results/`. Do not run it with a different target; it
 
 ## Demo database safety
 
-`backend/scripts/reset_demo.py --confirm` resets the database named by `DATABASE_URL`. It refuses `floortrack_test`, but does not protect the demo database `floortrack`. Do not run it against `floortrack` unless you explicitly intend to erase and reseed that database. A demo rehearsal that needs a pristine state should use a disposable database copy; the normal `run.py` startup is not a reset. See `docs/DEMO_SCRIPT.md` for the controlled walkthrough and manual E1 evidence to collect.
+`backend/scripts/reset_demo.py --confirm` resets the database named by `DATABASE_URL`. It refuses `floortrack_test`, but does not protect the demo database `floortrack`. Do not run it against `floortrack` unless you explicitly intend to erase and reseed that database. A demo rehearsal that needs a pristine state should use a disposable database copy; the normal `run.py` startup is not a reset. See `docs/DEMO_SCRIPT.md` for the controlled walkthrough.
 
 ## Main folders
 
