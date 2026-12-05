@@ -15,6 +15,7 @@ Each row says where the check ran. "Windows" is the project owner's machine (Pow
 | All 11 simulator scenarios | **11 of 11 PASS** | Windows, `scripts/record_scenario_runs.py` at `86df54f`, record `results/scenarios_20261205T054030Z_86df54f.json`; also Linux |
 | `run.py` starts both servers and the main API reads answer 200 | PASS | Windows, `docs/PROGRESS.md` (D1 check) |
 | Demo script against a live stack, twice from fresh clones | **2 of 2 PASS**, identical screen values | Linux, headless Chromium, `results/e1/`, `docs/DEMO_SCRIPT.md` |
+| Docker Compose stack with the nginx proxy, after the C gates | **PASS**, one run: 3 of 3 containers healthy, page and proxy 200, write without token 401 and with token 200 through the proxy, 2 simulator scenarios exit 0 against the containers | Windows, Docker 29.1.3, repository at `4cb5b84`, `docs/PROGRESS.md` (no record file in `results/`) |
 | Test audit A4/A5 | **Done**: 16 deliberate code breaks, 14 caught at once, 1 real gap fixed, 1 equivalent change re-checked | Linux, `docs/TEST_AUDIT.md` |
 | Fusion race regression test | Fails 5 of 5 runs without the row lock, passes with it | Linux, `backend/tests/test_fusion_concurrency.py` |
 | Docs grep: SQLite, untagged figures, YOLO/XGBoost/AoA/OCR as capabilities | Clean: remaining hits are negations or "deferred" | This step (README, NOTES, SCOPE, DEMO_SCRIPT, THRESHOLDS, canonical docs) |
@@ -22,7 +23,7 @@ Each row says where the check ran. "Windows" is the project owner's machine (Pow
 ## What is not verified
 
 - **E1 by a person.** Two timed runs with a stopwatch, screenshots from your machine and a fallback screen recording of a full run are not done. The automated rehearsal timed the actions at about 7 seconds per run, which says nothing about a presenter's pace.
-- **Docker Compose and the nginx proxy** were checked at gate B and have not been run since the C gates (the token variable and the changed routes are untested in containers).
+- **Docker Compose** was checked once after the C gates (see the verified table). It was one run on one machine; only 2 of the 11 scenarios and the P-004 screen were run against the containers, and the proof script and the full test suite were not.
 - **Inventory page "stuck loading"** seen once on Windows: not reproduced anywhere; the cause is unknown. Timeouts, a Retry button and 10-second polling are in place.
 - **Related-work claims.** See below.
 - **A few audit rows** (empty BLE batch, ingestion cannot write availability) have tests but were not broken on purpose.
@@ -46,7 +47,7 @@ Software only; sensors simulated; one seeded floor, six zones, 13 infusion pumps
 | 4 | Confidence matches the TRD; one modality cannot reach `high` | PASS | `test_confidence.py`, audit |
 | 5 | Every core invariant has a negative test | PASS | `docs/TEST_AUDIT.md` (2 rows not broken on purpose) |
 | 6 | pytest and npm test green from a fresh clone | PASS | Windows: pytest 271 at `86df54f`, npm test 72 at `3ab3410` (frontend unchanged since); Linux 271/72 |
-| 7 | Docker Compose starts the stack; `.env.example` ports match | NOT VERIFIED since C gates | verified at gate B only |
+| 7 | Docker Compose starts the stack; `.env.example` ports match | PASS (one run, Windows, `4cb5b84`) | `docs/PROGRESS.md` Docker check: all three containers healthy, host ports 5173, 8000 and 5433 as in `.env.example`, write routes through nginx refuse a missing token and accept the right one |
 | 8 | Proof script passes twice and writes records | PASS | `results/proof_*.json` (many runs) |
 | 9 | Features frozen after A and B | PASS | the C-gate work was planned in the completion plan; this step added tests, docs and scripts only |
 | 10 | Status-expiry sweep scheduled, own session, runs as `status-expiry-sweep` | PASS | `test_status_sweep_scheduler.py` |
@@ -62,4 +63,3 @@ Software only; sensors simulated; one seeded floor, six zones, 13 infusion pumps
 ## Next steps for the owner
 
 1. Run the demo twice on your machine with a stopwatch and make the recording (steps in `docs/DEMO_SCRIPT.md`).
-2. Run `docker compose up --build -d --wait` once with `FLOORTRACK_API_TOKEN` set in the root `.env`, and record the result.
