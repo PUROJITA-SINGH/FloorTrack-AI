@@ -1,5 +1,8 @@
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
+from app.services import confidence as confidence_module
 from app.services.confidence import compute_confidence
 
 
@@ -106,6 +109,42 @@ def test_single_modality_cannot_receive_high_band() -> None:
     assert result["confidence_band"] != "high"
 
 
+@pytest.mark.parametrize("missing", ["ble_events", "camera_events"])
+def test_perfect_single_modality_evidence_stays_below_the_high_cut_off(
+    missing: str,
+) -> None:
+    evidence = _evidence(camera_confidence=1.0, ble_components=1.0)
+    evidence[missing] = []
+
+    result = compute_confidence(evidence)
+
+    # Without the other modality the weights cap the score at 0.70 (BLE only)
+    # or 0.65 (camera only), so no single-modality estimate reaches 0.80.
+    assert result["confidence"] <= 0.70
+    assert result["confidence_band"] in {"medium", "low"}
+
+
+@pytest.mark.parametrize("missing", ["ble_events", "camera_events"])
+def test_single_modality_cap_holds_even_if_the_score_would_be_high(
+    monkeypatch: pytest.MonkeyPatch, missing: str
+) -> None:
+    # The cap is a second line of defence: it must still apply if the weights
+    # or cut-offs are ever changed so that one modality alone could score high.
+    monkeypatch.setattr(confidence_module, "_band_for_score", lambda score: "high")
+    evidence = _evidence(camera_confidence=1.0, ble_components=1.0)
+    evidence[missing] = []
+
+    result = compute_confidence(evidence)
+
+    assert result["confidence_band"] == "medium"
+
+
+def test_two_modalities_can_still_receive_the_high_band() -> None:
+    result = compute_confidence(_evidence(camera_confidence=1.0, ble_components=1.0))
+
+    assert result["confidence_band"] == "high"
+
+
 def test_stale_evidence_penalty_and_decision() -> None:
     now = datetime(2026, 1, 1, tzinfo=UTC)
     old_timestamp = now - timedelta(minutes=40)
@@ -140,3 +179,17 @@ def test_identical_inputs_and_evaluation_time_are_deterministic() -> None:
     )
 
     assert compute_confidence(evidence) == compute_confidence(evidence)
+
+
+def test_confidence_output_never_calls_the_score_a_probability() -> None:
+    results = [
+        compute_confidence(_evidence()),
+        compute_confidence(_evidence(camera_zone="ward-a", ble_zone="ward-z")),
+        compute_confidence(_evidence(timestamp=datetime(2025, 12, 31, tzinfo=UTC))),
+    ]
+
+    for result in results:
+        text = repr(result).lower()
+        assert "probab" not in text
+        assert "percent" not in text
+        assert "%" not in text

@@ -13,7 +13,7 @@ The research policy is in `docs/canonical/06_RESEARCH_AND_EVIDENCE.md`:
 - **Assumption** means a simulated input or implementation choice, not a measured hospital outcome.
 - **Unverified** means evidence is missing or the check was not run.
 
-No market, utilization, search-time, cost-saving, accuracy, or competitor-performance claim is made here. See `docs/STATUS_REPORT.md` for the current evidence status; it is not a final demo-rehearsal sign-off.
+No market, utilization, search-time, cost-saving, accuracy, or competitor-performance claim is made here. Related-work wording, with its scope and date, is in `docs/STATUS_REPORT.md`. See `docs/STATUS_REPORT.md` for the current evidence status; it is not a final demo-rehearsal sign-off.
 
 ## Scope and prototype limits
 
@@ -109,6 +109,8 @@ Pop-Location
 ```
 
 Replace `<password>` locally; do not share your `.env` files. The test suite includes backend and simulator tests. The last recorded pass counts and the checks that could not be rerun for this handoff are listed in `docs/STATUS_REPORT.md` and `docs/PROGRESS.md`.
+
+After the suite, `scripts/record_scenario_runs.py` (same guard, `floortrack_proof` only) runs all 11 simulator scenarios and writes one record per scenario into `results/`. `docs/TEST_AUDIT.md` shows which invariants were checked by deliberately breaking the code.
 
 The clean-rebuild proof is separate from pytest and resets only `floortrack_proof`:
 

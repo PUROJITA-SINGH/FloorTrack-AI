@@ -1,0 +1,66 @@
+{
+  "result": "PASS",
+  "steps_seconds_total": 7.0,
+  "steps": [
+    {
+      "step": "1 open map and enter token",
+      "status": "PASS",
+      "seconds": 0.8,
+      "detail": null
+    },
+    {
+      "step": "2 P-042 not confirmed",
+      "status": "PASS",
+      "seconds": 1.2,
+      "detail": null
+    },
+    {
+      "step": "3 sensor health offline",
+      "status": "PASS",
+      "seconds": 0.1,
+      "detail": null
+    },
+    {
+      "step": "4 camera silent",
+      "status": "PASS",
+      "seconds": 0.4,
+      "detail": "scenario camera_silent exit 0"
+    },
+    {
+      "step": "5 sensor disagreement P-004",
+      "status": "PASS",
+      "seconds": 1.8,
+      "detail": "scenario ble_signal_bleeding exit 0"
+    },
+    {
+      "step": "6 confirm available",
+      "status": "PASS",
+      "seconds": 0.3,
+      "detail": null
+    },
+    {
+      "step": "7 never confirmed P-009",
+      "status": "PASS",
+      "seconds": 1.6,
+      "detail": "scenario status_never_confirmed exit 0"
+    },
+    {
+      "step": "8 inventory",
+      "status": "PASS",
+      "seconds": 0.2,
+      "detail": "Zone\tAsset type\tUsable\tIn use\tMaintenance\tStatus unknown\tPAR\tBalance | Storage\tInfusion Pump\t0\t0\t0\t0\t5\tDeficit of 5 | Ward A\tInfusion Pump\t1\t0\t0\t1\t10\tDeficit of 9 | Ward B\tInfusion Pump\t0\t0\t0\t0\t8\tDeficit of 8 | Total\t1\t0\t0\t1\t23\tDeficit"
+    },
+    {
+      "step": "9 forecast",
+      "status": "PASS",
+      "seconds": 0.1,
+      "detail": "Shortage indicator \u00b7 Not a probability | 0.94 | Critical | Demand (7 days) | 17 | Projected usable | 1 | Shortfall units | 16 | Calibrated | false |  | Demand 17, usable 1, shortfall 16 (not a probabi"
+    },
+    {
+      "step": "10 optional shortage surge",
+      "status": "PASS",
+      "seconds": 0.5,
+      "detail": "scenario shortage_surge exit 0 :: Shortage indicator \u00b7 Not a probability | 0.99 | Critical | Demand (7 days) | 114 | Projected usable | 1 | Shortfall units | 113 | Calibrated | false |  | Demand 114, usable 1, shortfall 113 (not a pro"
+    }
+  ]
+}

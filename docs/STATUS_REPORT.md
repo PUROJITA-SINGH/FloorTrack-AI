@@ -1,70 +1,68 @@
 # FloorTrack AI - Status report
 
-**As of:** 2026-12-04  
-**Scope:** D1 documentation reconciliation prepared from the supplied archive view. This is an interim handoff, not the final Definition of Done and not an E1 sign-off.
+**As of:** 2026-12-05. **Code under review:** commit `7a3679f` (D1 documentation plus its proof record) with the changes of this step on top.
 
-## Source and commit evidence
+Each row says where the check ran. "Windows" is the project owner's machine (PowerShell, PostgreSQL on port 5432). "Linux" is a sandbox with PostgreSQL 16. Nothing here is a hospital result: all inputs are synthetic.
 
-The supplied attachment was `floortrack.md`, a flattened Markdown file, not a raw ZIP. It contains two text views (`floortrack-repo-extracted` and `floortrack-zip-extracted`); the 177 file sections in each view were identical. No `.git` directory, `.env`, `.venv`, `node_modules`, or raw binary files were included. Consequently, `git status` and `git log` cannot establish the current HEAD, working-tree changes, or whether D1 was committed. The latest proof commit IDs below are artifact metadata only; they must not be treated as the latest Git commits.
+## What is verified
 
-The newest included proof artifacts are:
-
-- `results/proof_20261204T035421Z_3cf727b.json`: **PASS**, 8/8 scenarios, started `2026-12-04T03:54:21Z`, recorded commit `3cf727b`.
-- `results/proof_20261204T033319Z_a978c69.json`: **PASS**, 8/8 scenarios, started `2026-12-04T03:33:19Z`, recorded commit `a978c69`.
-
-These are historical recorded proof runs. The proof script was not rerun for this handoff.
-
-## Verification in the archive-only Linux workspace
-
-| Check | Result | Evidence / limit |
+| Check | Result | Where and evidence |
 |---|---|---|
-| Git status and log | **NOT VERIFIED** | `git status --short` and `git log -5 --oneline` reported that the extracted folder is not a Git repository. |
-| Pytest collection | **PASS - collection only** | `pytest --collect-only -q` collected 264 items: 256 backend and 8 simulator tests. This is not a test pass count. |
-| Full pytest run | **NOT VERIFIED** | With `TEST_DATABASE_URL` explicitly naming `floortrack_test`, pytest reported `8 passed, 2 warnings, 256 errors`; backend fixtures could not connect to `127.0.0.1:5432` (`Connection refused`). The database was not reachable, so no schema reset occurred. The 8 simulator tests passed. |
-| Frontend tests | **NOT VERIFIED for the original repository** | Under Node 22.12.0, Vitest reported 71 passed and 1 failed of 72. The failure is the FloorMap warning-marker text in the flattened source (`âš `); the upload is not a raw ZIP, so this result cannot establish whether the original checkout passes. No test was changed or weakened. |
-| Frontend lint | **NOT VERIFIED for the original repository** | Exit code 0, one `no-irregular-whitespace` warning on the same serialized marker in `FloorMap.test.tsx`. |
-| Frontend build | **PASS on the extracted text view; NOT VERIFIED on the original repository** | `npm run build` exited 0 with TypeScript and Vite. |
-| Runner syntax | **PASS on the extracted text view** | `python -m py_compile run.py` exited 0. This does not start the application. |
-| Docker Compose | **NOT VERIFIED** | Docker is not installed in this workspace. |
-| Live database / proof script | **NOT VERIFIED / NOT RUN** | `pg_isready` found no PostgreSQL server on `127.0.0.1:5432`. The clean-rebuild proof was not run and no result file was created. |
-| E1 demo rehearsals | **NOT VERIFIED / NOT RUN** | Stopwatch runs, screenshots, and a fallback screen recording require the operator and a clean disposable database. |
+| Backend and simulator tests | **264 passed** at `3cf727b` (C8) and again with the D1 files | Windows, `docs/PROGRESS.md` |
+| Same suite plus 7 new tests | **271 passed** | Linux, this step (`docs/TEST_AUDIT.md`) |
+| Frontend tests, lint, build | **72 passed**, 0 lint warnings, build succeeds | Windows (C8 and D1) |
+| Clean-database proof script | **8 of 8 scenarios PASS**, 18 write routes refuse a missing and a wrong token | Windows; records `results/proof_*.json` (latest `proof_20261204T185654Z_3ab3410.json`) |
+| All 11 simulator scenarios | **11 of 11 PASS** | Linux, `scripts/record_scenario_runs.py` at `7a3679f`. The Windows record is created by running the script (see below) |
+| `run.py` starts both servers and the main API reads answer 200 | PASS | Windows, `docs/PROGRESS.md` (D1 check) |
+| Demo script against a live stack, twice from fresh clones | **2 of 2 PASS**, identical screen values | Linux, headless Chromium, `results/e1/`, `docs/DEMO_SCRIPT.md` |
+| Test audit A4/A5 | **Done**: 16 deliberate code breaks, 14 caught at once, 1 real gap fixed, 1 equivalent change re-checked | Linux, `docs/TEST_AUDIT.md` |
+| Fusion race regression test | Fails 5 of 5 runs without the row lock, passes with it | Linux, `backend/tests/test_fusion_concurrency.py` |
+| Docs grep: SQLite, untagged figures, YOLO/XGBoost/AoA/OCR as capabilities | Clean: remaining hits are negations or "deferred" | This step (README, NOTES, SCOPE, DEMO_SCRIPT, THRESHOLDS, canonical docs) |
 
-**Measured handoff environment output:** Python 3.13.18, Node 20.20.2, and npm 10.8.2. `npm ci` completed but warned that the locked Vitest 5 package requires a newer Node engine; the frontend commands were therefore rerun using Node 22.12.0. The flattened source still prevented a clean frontend test/lint verification.
+## What is not verified
 
-## Recorded project state (historical, from `docs/PROGRESS.md`)
+- **E1 by a person.** Two timed runs with a stopwatch, screenshots from your machine and a fallback screen recording of a full run are not done. The automated rehearsal timed the actions at about 7 seconds per run, which says nothing about a presenter's pace.
+- **New tests on Windows.** The 7 tests added in this step have run only on Linux.
+- **Docker Compose and the nginx proxy** were checked at gate B and have not been run since the C gates (the token variable and the changed routes are untested in containers).
+- **Windows record for all 11 scenarios.** Run `scripts\record_scenario_runs.py` on Windows after committing and commit the record.
+- **Inventory page "stuck loading"** seen once on Windows: not reproduced anywhere; the cause is unknown. Timeouts, a Retry button and 10-second polling are in place.
+- **Related-work claims.** See below.
+- **A few audit rows** (empty BLE batch, ingestion cannot write availability) have tests but were not broken on purpose.
+- Screenshots in `docs/screenshots/` predate the C gates.
 
-- The progress log records Gates A and B and C1-C8 as completed in prior runs. It reports a historical 264-test pytest pass and 72 frontend tests passing, but does not attach a commit ID to that exact full test run. Those figures are **NOT VERIFIED for this handoff**.
-- The current collection count is 264 total, not 264 backend-only: 256 backend items plus 8 simulator items.
-- The latest included proof records independently show two 8/8 proof runs at commits `a978c69` and `3cf727b`.
-- The progress log records that all seeded sensors show Offline until heartbeats arrive because the scenario definitions send no heartbeats. This is expected liveness behavior, not an asset-missing signal.
-- The inventory-page stuck-loading report was not reproduced in the logged Linux checks; the cause on the Windows machine remains unconfirmed.
+## Related work (competitor wording)
 
-## D1 documentation reconciliation
+In the 25 sources reviewed for this project (listed in `MINI PROJECT/RESEARCH PAPERS.md`, version 1.1 dated 2026-09-05), a system that combines optical camera detection with BLE gateway readings for zone-level hospital equipment tracking was **not found in the reviewed sources**. Scope limits: that is a statement about those 25 sources only, not about the market or the wider literature; no new search was run after 2026-09-05; the exact search dates and queries were not recorded; and some sources in that index are flagged unverified (the ⚠ rows). No claim is made that no such product or paper exists, and none is made about how any competitor performs.
 
-Prepared changes update `README.md`, `docs/DEMO_SCRIPT.md`, `docs/THRESHOLDS.md`, `docs/STATUS_REPORT.md`, `run.py`, `NOTES.md`, and the D1 entry in `docs/PROGRESS.md`. The historical SQLite/144-test summary in `docs/COMPLETION_PLAN.md` is labelled as a superseded baseline. No feature or test was changed. The corrected confidence documentation distinguishes the canonical TRD weights from implementation assumptions, records the 0.10 conflict penalty, and explains the synthetic P-004 medium result (about 0.66; frozen-time recomputation 0.6625).
+## Limits of the prototype
 
-D1 is **prepared but not applied or committed to the user's Windows checkout**. The archive-only verification blockers above remain.
+Software only; sensors simulated; one seeded floor, six zones, 13 infusion pumps; zone-level only, with no room-level or sub-metre claim; confidence is an uncalibrated evidence score, not a probability; the forecast is `calibrated=false`; shared-token access is not production authentication (no user identity, roles, expiry or encryption); no real hospital data; no clinical use. Deferred from step A1: manual `missing` status not permitted, last-write-wins on concurrent status updates (every write kept in history), retention documented but no deletion job, WebSocket updates not built (polling every 10 seconds). Not polled: floor plan, Sensor Health and Forecast pages. Transfer drafts are not required to match a current recommendation. In the seeded demo no zone has a surplus, so the Recommended transfers list is empty (measured in both rehearsals); the transfer logic is covered by tests only.
 
-## Open items and known limits
+## Definition of Done
 
-- **A4/A5 audit: OPEN.** The negative-test-by-test mapping to file, function, and asserted behavior is unfinished.
-- **Fusion race regression: OPEN.** The requested regression test for the same-asset fusion race fix is still outstanding.
-- **E1: NOT VERIFIED.** Two clean-copy rehearsals, stopwatch timings, screenshots, and a fallback screen recording remain manual tasks.
-- **Windows and Docker: NOT VERIFIED in this handoff.** Earlier dated Windows/Docker results remain in `docs/PROGRESS.md`; they were not repeated here.
-- **Competitor search: NOT VERIFIED.** No dated search scope or reviewed-source record is present, so no competitor capability comparison is claimed.
-- **Prototype boundary:** software-only; synthetic sensor inputs; one seeded floor and infusion pumps; zone-level only; confidence uncalibrated; forecast `calibrated=false`; shared-token access is not production authentication; no real hospital data; no clinical use.
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| 1 | PostgreSQL only, Alembic migrations on a blank database | PASS | proof script (drop, migrate 0002, seed) |
+| 2 | Provenance trigger on INSERT and UPDATE rejects `bulk_import`, `sensor`, `simulator`, `ble` | PASS | `test_provenance.py`, audit |
+| 3 | Test guard refuses any database but `floortrack_test` | PASS | exit code 4 seen on a fresh clone at gate A |
+| 4 | Confidence matches the TRD; one modality cannot reach `high` | PASS | `test_confidence.py`, audit |
+| 5 | Every core invariant has a negative test | PASS | `docs/TEST_AUDIT.md` (2 rows not broken on purpose) |
+| 6 | pytest and npm test green from a fresh clone | PASS, with a note | Windows 264/72 at committed code; 271 on Linux; the 7 new tests not yet run on Windows |
+| 7 | Docker Compose starts the stack; `.env.example` ports match | NOT VERIFIED since C gates | verified at gate B only |
+| 8 | Proof script passes twice and writes records | PASS | `results/proof_*.json` (many runs) |
+| 9 | Features frozen after A and B | PASS | the C-gate work was planned in the completion plan; this step added tests, docs and scripts only |
+| 10 | Status-expiry sweep scheduled, own session, runs as `status-expiry-sweep` | PASS | `test_status_sweep_scheduler.py` |
+| 11 | No 501 stubs; `/sensors`, `/health`, status history exist | PASS | no 501 or NotImplemented in `backend/app` |
+| 12 | Sensor Health page shows heartbeat and detection separately | PASS | vitest (11 tests) and the rehearsal screenshot |
+| 13 | Neutral imbalance and transfer recommendations; unknown-status excluded | PASS | `test_recommendations.py`, `test_redistribution_drafts.py` |
+| 14 | Shared-token auth, documented as prototype-level | PASS | `test_write_token.py`, proof script |
+| 15 | OpenAPI title, version, typed responses, matches routes | PASS | `test_openapi.py`, `test_response_contract.py` |
+| 16 | Live updates by polling, documented | PASS | `refresh.test.tsx`, README |
+| 17 | DEMO_SCRIPT, STATUS_REPORT, README match reality; numbers tagged; honest limits | PASS once this step is applied | greps above |
+| 18 | Demo run twice from clean clones, timed, screenshots, fallback recording | **PARTIAL** | automated rehearsals done and archived; the human stopwatch runs and your own recording are not done |
 
-## Operator actions still required
+## Next steps for the owner
 
-1. Apply and review the D1 file updates in the actual working tree without overwriting unrelated local changes.
-2. On Windows, run the guarded pytest suite with `TEST_DATABASE_URL` targeting only `floortrack_test`, then run frontend tests, lint, and build under a Node version allowed by the lockfile.
-3. If those checks pass, run `scripts/prove_clean_rebuild.py` only against `floortrack_proof`; review and commit its new result record locally.
-4. For E1, use two clean disposable copies. Manually time each full run, capture screenshots, make a fallback screen recording, and note deviations. Do not reset `floortrack` without explicit approval.
-
-## Windows verification, 2026-12-05 (supersedes the NOT VERIFIED rows above)
-Run on the Windows checkout at commit a8c8776 with the D1 files applied but not yet committed.
-- run.py: started backend and frontend; /zones, /assets, /inventory, /inventory/recommendations, /alerts, /forecast and /sensors returned 200; Ctrl+C stopped both.
-- pytest (TEST_DATABASE_URL = floortrack_test): 264 passed, 1 warning (Starlette httpx deprecation).
-- npm test: 72 passed (8 files). npm run lint: 0 warnings, 0 errors. npm run build: success.
-- prove_clean_rebuild.py: RESULT PASS (8/8 scenarios), 18 write routes refused missing and wrong tokens.
-- Still NOT VERIFIED: E1 rehearsals (stopwatch, screenshots, fallback recording), A4/A5 test-by-test audit, fusion race regression test, inventory stuck-loading cause.
+1. Apply the patch, run the usual checks, commit, then run `scripts\record_scenario_runs.py` and `scripts\prove_clean_rebuild.py` and commit both records.
+2. Run the demo twice on your machine with a stopwatch and make the recording (steps in `docs/DEMO_SCRIPT.md`).
+3. Run `docker compose up --build -d --wait` once with `FLOORTRACK_API_TOKEN` set in the root `.env`, and record the result.

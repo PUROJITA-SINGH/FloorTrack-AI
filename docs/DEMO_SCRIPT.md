@@ -1,96 +1,80 @@
 # FloorTrack AI - Demo walkthrough
 
-**Status:** This is a source-checked walkthrough, not a completed rehearsal. No stopwatch run, screenshots, or fallback recording are included in the current evidence. E1 still requires two clean-copy runs; see `docs/STATUS_REPORT.md`.
+**Status:** matches a real run. The steps below were run twice, one after the other, each from a fresh clone of commit `7a3679f` with a freshly reset demo database, in headless Chromium on Linux (`scripts/e1_rehearsal.py`). Every value quoted here was read from the screen in both runs and was identical; both runs and their timings are in `results/e1/`. That rehearsal was automated, so its timings (about 7 seconds of actions) are not a presenter's timing. The stopwatch run by a person, the screenshots on your own machine and the fallback recording still have to be made by hand (see the end).
 
 ## Purpose and boundaries
 
-Show the prototype's uncertainty-aware zone tracking, separation of location from availability, inventory views, forecast disclosure, and sensor-health display. Inputs are synthetic. Do not describe the demo as real hardware, room-level accuracy, calibrated confidence, or clinical use.
+Show uncertainty-aware zone tracking, the separation of location from availability, the inventory views, the forecast disclosure and the sensor-health display. All inputs are synthetic. Do not describe the demo as real hardware, room-level accuracy, calibrated confidence or clinical use.
 
-A clean seed contains one demo floor and thirteen infusion pumps. **[Measured seed check]** The latest included proof record is `results/proof_20261204T035421Z_3cf727b.json` (commit `3cf727b`); it records 13 seeded assets as `status_unknown` and an 8/8 proof result. These records are not hospital data.
+## Preflight (Windows PowerShell, from the repository root)
 
-## Preflight - Windows PowerShell
+1. `backend/.env` must contain a `DATABASE_URL` for the demo database (`floortrack`) and a non-empty `FLOORTRACK_API_TOKEN`. Never print or share the token.
+2. Start from a clean demo database. `floortrack` is the demo database, so resetting it is the normal way to get a clean run; it erases everything in it:
 
-1. Use the local PostgreSQL path described in `README.md`. Check `backend/.env` before starting: `DATABASE_URL` must name the intended demo database and `FLOORTRACK_API_TOKEN` must be non-empty. Never print or share the token.
-2. The standard startup applies migrations and seeds if the database is empty; it does not reset existing state.
-3. If the demo database is not a clean copy, do not run `backend/scripts/reset_demo.py --confirm` against `floortrack` unless you explicitly intend to erase it. That script only refuses `floortrack_test`; it does not protect `floortrack`. For a clean rehearsal, point `backend/.env` at a disposable database copy first.
-4. Have a stopwatch ready. For each E1 run, manually record start/end time, capture screenshots at the map, disagreement, status/history, inventory, and forecast views, and make a fallback screen recording. **These are manual tasks and have not been done for this handoff.**
+   ```powershell
+   .\.venv\Scripts\python.exe backend\scripts\reset_demo.py --confirm
+   ```
 
-## Start the app
+   (`reset_demo.py` refuses only `floortrack_test`; check `DATABASE_URL` before running it.) Do not skip this: `shortage_surge` and earlier confirmations stay in the database.
+3. Start both servers and wait until the page opens:
 
-From the repository root:
+   ```powershell
+   .\.venv\Scripts\python.exe run.py
+   ```
 
-```powershell
-.\.venv\Scripts\python.exe run.py
-```
+   Page <http://localhost:5173>, API health <http://localhost:8000/api/v1/health>. Measured on Linux: ready about 2 seconds after the command.
+4. Open a second PowerShell window in the repository root for the scenario commands. Set the token there too (the simulators read it from the environment, then `backend/.env`).
 
-Wait for the services to start, then open:
+## Walkthrough (expected values are from the real runs)
 
-- Map: <http://localhost:5173>
-- Inventory: <http://localhost:5173/inventory>
-- Forecast: <http://localhost:5173/forecast>
-- Sensor Health: <http://localhost:5173/sensors>
-- API health: <http://localhost:8000/api/v1/health>
+### 1. Open the map and enter the token
+Open <http://localhost:5173>. The map shows six zones and the line "Refreshes every 10 seconds." Paste the token into **Access token for changes** and press **Use token**; the page says "Access token entered." Keep the token out of screenshots.
 
-Paste the same token configured in `backend/.env` into **Access token for changes** in the UI. Keep it out of screenshots and recordings.
+### 2. An unconfirmed pump: location and availability are separate
+Search `P-042` and open it. Expected: **Zone unknown**, Confidence **STALE** with "Uncalibrated evidence score: -", and under Operational status **Unknown / Not confirmed**, "Reason: initial seed state". Say: a sensor can say where a pump is, never whether it is ready for patients.
 
-## Walkthrough
+### 3. Sensor Health
+Open **Sensor health**. Expected: "Devices: 7 offline" (4 gateways and 3 cameras). No heartbeat has arrived and the scenarios send none, so Offline is the correct reading. It does not mark any asset missing and changes no location, band or status.
 
-### 1. Show the map and an unconfirmed asset
-
-1. Search for `P-042` and open its detail drawer.
-2. Point out that availability is `Not confirmed` (`status_unknown`) until a user or workflow adapter records it. A sensor location never means the pump is ready for use.
-3. The clean seed has no location observations, so an asset may have no current zone until a scenario supplies positive evidence.
-
-### 2. Explain Sensor Health
-
-Open `/sensors`. On a clean seed the devices read Offline because no heartbeat has been received. The scenario definitions do not send heartbeats. Detection coverage and heartbeat status are separate; Offline does not label an asset missing and does not change availability.
-
-### 3. Demonstrate silence
-
-In a second PowerShell window, from the repository root:
-
+### 4. Silence produces no state
 ```powershell
 .\.venv\Scripts\python.exe simulators\run_scenario.py --scenario camera_silent
 ```
+Expected: exit code 0, `state_changed: False`, "location_confidence_and_availability_unchanged: true". Say: a quiet camera updates a coverage figure and nothing else.
 
-Explain that silence does not move an asset, change its confidence band, or update availability. The endpoint may update coverage metadata only. The simulator assertion compares the asset fields that must remain unchanged.
-
-### 4. Demonstrate disagreement
-
+### 5. Sensor disagreement
 ```powershell
 .\.venv\Scripts\python.exe simulators\run_scenario.py --scenario ble_signal_bleeding
 ```
+On the map press **Run fusion**; a marker for **P-004** appears in Ward A with a warning triangle. Search `P-004` and open it. Expected: red **Sensor disagreement** chip, band **MEDIUM**, "Uncalibrated evidence score: 0.66", "Camera: Ward A", "BLE: Ward B (2 gateways)", "BLE quality: 0.65", "Calibration: site-simulated", and the line "Sensor disagreement: camera reports Ward A, BLE reports Ward B (confidence 0.66, medium band)". The location stays at the camera's Ward A; the conflicting BLE zone is not adopted. A "Location review needed" alert is raised. The score is 0.6625 before rounding.
 
-Open the P-004 details. Show `sensor_disagreement`, the camera/BLE zone reports, and the retained confidence band. The included proof record reports P-004 as medium. A same-time recomputation from the configured synthetic inputs gives 0.6625 (about 0.66); this is an uncalibrated software score, not a probability or a measured location accuracy. Do not claim that the conflicting BLE zone was selected as the asset's location.
+### 6. Confirm availability as a named user
+In the P-004 drawer press **Confirm available**. Expected: Operational status **Available**, "Confirmed by demo_operator", a reason, and an entry under Status history. This is the only step that writes availability.
 
-### 5. Show the availability workflow and history
-
-In the asset drawer, confirm an asset as Available using a demo actor label and a short reason. This is the only demo step that intentionally writes availability. Show the source, actor, confirmation time, and status-history entry. Do not use real staff or patient information.
-
-### 6. Show inventory and forecast
-
-Open `/inventory` and point out the usable, in-use, maintenance, and unknown counts, the PAR balance, and any recommended transfers as drafts. `status_unknown` is excluded from usable counts.
-
-Open `/forecast` and point out demand, usable supply, shortfall units, the band, and `calibrated=false`. The indicator is a deterministic shortfall ratio, not a probability.
-
-### Optional: show a never-confirmed asset
-
-This scenario locates P-009 but makes no availability write; it also checks that the unknown asset is excluded from usable inventory:
-
+### 7. A located pump that was never confirmed
 ```powershell
 .\.venv\Scripts\python.exe simulators\run_scenario.py --scenario status_never_confirmed
 ```
+Press **Run fusion**, search `P-009`. Expected: located in Ward A, availability **Not confirmed**.
 
-### Optional: show a shortage surge - run last, only on a disposable demo database
+### 8. Inventory
+Open **Inventory**. Expected table after steps 1 to 7: Storage usable 0 of PAR 5 (Deficit of 5); Ward A usable 1, status unknown 1, PAR 10 (Deficit of 9); Ward B usable 0 of PAR 8 (Deficit of 8); total usable 1 of 23. "Recommended transfers" reads "No recommended transfers: no zone has a surplus", because only confirmed pumps count and nothing is in surplus. Open alerts include PAR deficits and "Location review needed". Say: unknown-status pumps never count as usable or as surplus; alerts use neutral wording.
 
-This scenario posts a demand event and changes the forecast data. It persists until the demo data is reset. Do not run it against `floortrack` unless you explicitly intend to change that database.
+### 9. Forecast
+Open **Forecast**. Expected: "Shortage indicator - Not a probability", **0.94 Critical**, Demand (7 days) 17, Projected usable 1, Shortfall units 16, **Calibrated false**. Say: a reproducible shortfall ratio of seeded demand against usable supply, not a prediction.
 
+### 10. Optional, run last: shortage surge
 ```powershell
 .\.venv\Scripts\python.exe simulators\run_scenario.py --scenario shortage_surge
 ```
+Reload the Forecast page. Expected: **0.99 Critical**, Demand 114, usable 1, shortfall 113. This persists until the next reset.
 
-## Stop and record
+## Stop
+Press Ctrl+C in the `run.py` window. It does not reset the database; reset again before the next run.
 
-Stop the runner with Ctrl+C. The command does not reset the database. Do not run a reset as cleanup unless you have confirmed the configured target and intend to erase it.
-
-For E1, perform two full runs from clean copies. Manually time each run, save the screenshots, keep the fallback recording, and note any deviation from this script. No E1 rehearsal evidence is present in this handoff.
+## Still to do by hand (E1)
+The automated rehearsal does not replace these, which need a person and their machine:
+1. Two full runs on your Windows machine from a clean clone, each timed with a stopwatch, following this script unchanged.
+2. Your own screenshots (the rehearsal screenshots are in the delivered archive, taken in Chromium on Linux).
+3. A fallback screen recording of one full run (the delivered `recording.webm` is a Linux headless recording).
+4. Note any deviation from this script and report it as a bug.
