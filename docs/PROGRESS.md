@@ -146,4 +146,3 @@ D1 files applied to a8c8776. pytest 264 passed; npm test 72 passed; lint and bui
 ### A4/A5, D1 follow-up and E1 rehearsal verified on Windows, 2026-12-05
 - Patch applied to `7a3679f` and committed as `86df54f`. pytest 271 passed (the 7 new tests included). `scripts/record_scenario_runs.py`: 11 of 11 scenarios PASS, record `results/scenarios_20261205T054030Z_86df54f.json`. Proof script 8/8 at `86df54f`, record `results/proof_20261205T054100Z_86df54f.json`; both records committed in `a0a1607`.
 - Still open: the human E1 runs (stopwatch, own screenshots, fallback recording) and Docker Compose after the C gates.
-
