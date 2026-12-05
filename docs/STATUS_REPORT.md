@@ -1,6 +1,6 @@
 # FloorTrack AI - Status report
 
-**As of:** 2026-12-05. **Code under review:** commit `7a3679f` (D1 documentation plus its proof record) with the changes of this step on top.
+**As of:** 2026-12-05. **Code under review:** commit `86df54f` (A4/A5 audit, fusion race test, D1 follow-up and E1 rehearsal on top of `7a3679f`), records at `a0a1607`.
 
 Each row says where the check ran. "Windows" is the project owner's machine (PowerShell, PostgreSQL on port 5432). "Linux" is a sandbox with PostgreSQL 16. Nothing here is a hospital result: all inputs are synthetic.
 
@@ -9,10 +9,10 @@ Each row says where the check ran. "Windows" is the project owner's machine (Pow
 | Check | Result | Where and evidence |
 |---|---|---|
 | Backend and simulator tests | **264 passed** at `3cf727b` (C8) and again with the D1 files | Windows, `docs/PROGRESS.md` |
-| Same suite plus 7 new tests | **271 passed** | Linux, this step (`docs/TEST_AUDIT.md`) |
+| Same suite plus 7 new tests | **271 passed** (119 s) | Windows at `86df54f`; also Linux (`docs/TEST_AUDIT.md`) |
 | Frontend tests, lint, build | **72 passed**, 0 lint warnings, build succeeds | Windows (C8 and D1) |
-| Clean-database proof script | **8 of 8 scenarios PASS**, 18 write routes refuse a missing and a wrong token | Windows; records `results/proof_*.json` (latest `proof_20261204T185654Z_3ab3410.json`) |
-| All 11 simulator scenarios | **11 of 11 PASS** | Linux, `scripts/record_scenario_runs.py` at `7a3679f`. The Windows record is created by running the script (see below) |
+| Clean-database proof script | **8 of 8 scenarios PASS**, 18 write routes refuse a missing and a wrong token | Windows; records `results/proof_*.json` (latest `proof_20261205T054100Z_86df54f.json`) |
+| All 11 simulator scenarios | **11 of 11 PASS** | Windows, `scripts/record_scenario_runs.py` at `86df54f`, record `results/scenarios_20261205T054030Z_86df54f.json`; also Linux |
 | `run.py` starts both servers and the main API reads answer 200 | PASS | Windows, `docs/PROGRESS.md` (D1 check) |
 | Demo script against a live stack, twice from fresh clones | **2 of 2 PASS**, identical screen values | Linux, headless Chromium, `results/e1/`, `docs/DEMO_SCRIPT.md` |
 | Test audit A4/A5 | **Done**: 16 deliberate code breaks, 14 caught at once, 1 real gap fixed, 1 equivalent change re-checked | Linux, `docs/TEST_AUDIT.md` |
@@ -22,9 +22,7 @@ Each row says where the check ran. "Windows" is the project owner's machine (Pow
 ## What is not verified
 
 - **E1 by a person.** Two timed runs with a stopwatch, screenshots from your machine and a fallback screen recording of a full run are not done. The automated rehearsal timed the actions at about 7 seconds per run, which says nothing about a presenter's pace.
-- **New tests on Windows.** The 7 tests added in this step have run only on Linux.
 - **Docker Compose and the nginx proxy** were checked at gate B and have not been run since the C gates (the token variable and the changed routes are untested in containers).
-- **Windows record for all 11 scenarios.** Run `scripts\record_scenario_runs.py` on Windows after committing and commit the record.
 - **Inventory page "stuck loading"** seen once on Windows: not reproduced anywhere; the cause is unknown. Timeouts, a Retry button and 10-second polling are in place.
 - **Related-work claims.** See below.
 - **A few audit rows** (empty BLE batch, ingestion cannot write availability) have tests but were not broken on purpose.
@@ -47,7 +45,7 @@ Software only; sensors simulated; one seeded floor, six zones, 13 infusion pumps
 | 3 | Test guard refuses any database but `floortrack_test` | PASS | exit code 4 seen on a fresh clone at gate A |
 | 4 | Confidence matches the TRD; one modality cannot reach `high` | PASS | `test_confidence.py`, audit |
 | 5 | Every core invariant has a negative test | PASS | `docs/TEST_AUDIT.md` (2 rows not broken on purpose) |
-| 6 | pytest and npm test green from a fresh clone | PASS, with a note | Windows 264/72 at committed code; 271 on Linux; the 7 new tests not yet run on Windows |
+| 6 | pytest and npm test green from a fresh clone | PASS | Windows: pytest 271 at `86df54f`, npm test 72 at `3ab3410` (frontend unchanged since); Linux 271/72 |
 | 7 | Docker Compose starts the stack; `.env.example` ports match | NOT VERIFIED since C gates | verified at gate B only |
 | 8 | Proof script passes twice and writes records | PASS | `results/proof_*.json` (many runs) |
 | 9 | Features frozen after A and B | PASS | the C-gate work was planned in the completion plan; this step added tests, docs and scripts only |
@@ -63,6 +61,5 @@ Software only; sensors simulated; one seeded floor, six zones, 13 infusion pumps
 
 ## Next steps for the owner
 
-1. Apply the patch, run the usual checks, commit, then run `scripts\record_scenario_runs.py` and `scripts\prove_clean_rebuild.py` and commit both records.
-2. Run the demo twice on your machine with a stopwatch and make the recording (steps in `docs/DEMO_SCRIPT.md`).
-3. Run `docker compose up --build -d --wait` once with `FLOORTRACK_API_TOKEN` set in the root `.env`, and record the result.
+1. Run the demo twice on your machine with a stopwatch and make the recording (steps in `docs/DEMO_SCRIPT.md`).
+2. Run `docker compose up --build -d --wait` once with `FLOORTRACK_API_TOKEN` set in the root `.env`, and record the result.
